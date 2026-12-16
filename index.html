@@ -1,191 +1,1734 @@
 <!DOCTYPE html>
-<html lang="id" data-bs-theme="light">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Kendala Harian POSe</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-  <link href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <title>EDC Command Center & SLA Monitor Pro — Unified v5.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F7FB;
+      color: #1E293B;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .card-soft {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+      border-radius: 16px;
+    }
+    .accent-border-indigo { border-top: 4px solid #4F46E5; }
+    .accent-border-emerald { border-top: 4px solid #10B981; }
+    .accent-border-amber { border-top: 4px solid #F59E0B; }
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.25); }
+      50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+    }
+    .urgent-pulse { animation: pulseUrgent 2s infinite; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
 </head>
-<body>
-  <div id="loadingOverlay" class="loading-overlay d-none">
-    <div class="text-center">
-      <div class="spinner-border text-light" role="status"></div>
-      <p class="mt-3 mb-0 text-white fw-semibold">Memuat Data Dashboard...</p>
-    </div>
-  </div>
+<body class="min-h-screen flex flex-col">
 
-  <header class="top-nav-bar">
-    <div class="d-flex align-items-center gap-2">
-      <button class="btn btn-sm text-secondary border d-lg-none" id="sidebarToggle"><i class="bi bi-list"></i></button>
-      <span class="badge bg-primary text-white">HD</span>
-      <span class="nav-breadcrumbs text-muted small">Dashboards &nbsp;›&nbsp; <strong>Dashboards Monitoring Kendala</strong></span>
-    </div>
-    <div class="topbar-right-actions">
-      <span class="text-muted small d-none d-md-inline" id="recordCountLabel">0 records found</span>
-      <button class="btn btn-link btn-sm text-decoration-none text-dark" id="themeToggle"><i class="bi bi-moon-stars"></i></button>
-      <button class="btn btn-link btn-sm text-decoration-none text-dark"><i class="bi bi-fullscreen"></i> Full screen</button>
-      <button class="btn btn-link btn-sm text-decoration-none text-dark"><i class="bi bi-share"></i> Share</button>
-      <button class="btn btn-link btn-sm text-decoration-none text-danger" id="resetFilters">Reset</button>
+  <!-- TOP UNIFIED HEADER -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-5 py-3 shadow-sm">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-rose-500 flex items-center justify-center shadow-md shadow-indigo-500/20 text-white font-extrabold text-sm">
+          EDC
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">EDC Command Center & SLA Monitor Pro</h1>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">v5.1 EXPORT & 1-CLICK COPY</span>
+          </div>
+          <p class="text-[11px] text-slate-500 font-medium">Monitoring SLA Live • Reminder Auto-Tags • Batch Excel & MERi • Report Done WA</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleAlarm" onclick="toggleSoundAlarm()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition flex items-center gap-1.5">
+          <span id="alarmIcon">🔔</span>
+          <span id="alarmLabel">Alarm: AKTIF</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl text-xs">
+          <span class="text-indigo-700 font-semibold">🗄️ MERi:</span>
+          <span id="dbTidCount" class="mono font-bold text-indigo-950">0 TID</span>
+        </div>
+
+        <button onclick="syncAllDataFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition flex items-center gap-1.5">
+          <span>🔄</span> Sync (<span id="refreshCountdown" class="mono">180s</span>)
+        </button>
+
+        <button onclick="openSettingsModal()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 transition shadow-sm">
+          <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="connLabel">API Aktif</span>
+        </button>
+
+        <div class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-xl text-xs mono text-slate-800 font-bold" id="liveClock">--:--:-- WIB</div>
+      </div>
     </div>
   </header>
 
-  <section class="filter-search-bar">
-    <div class="input-group input-group-sm mb-2">
-      <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-      <input type="text" class="form-control border-start-0" id="merchantSearch" placeholder="Filter your data using Merchant Name or Keyword syntax...">
-      <span class="input-group-text bg-white text-muted" id="lastUpdateFull" style="font-size: 0.75rem;">-</span>
-      
-      <select class="form-select bg-light text-dark border-secondary" id="autoRefreshInterval" style="max-width: 140px; font-size: 0.75rem;">
-        <option value="0">Auto Refresh: Off</option>
-        <option value="60000">Refresh: 1 Menit</option>
-        <option value="120000">Refresh: 2 Menit</option>
-        <option value="300000" selected>Refresh: 5 Menit</option>
-        <option value="600000">Refresh: 10 Menit</option>
-      </select>
-      
-      <button class="btn btn-outline-secondary btn-sm px-3" id="refreshButton" type="button"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  <!-- UNIFIED 4-TAB NAVIGATION BAR -->
+  <div class="max-w-[1440px] w-full mx-auto px-5 pt-4">
+    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-1.5 shadow-sm">
+      <button id="navTabSla" onclick="switchMainTab('sla')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm">
+        <span>⏱️</span> 1. Monitoring & Reminder SLA (<span id="navBadgeSla" class="mono">0</span>)
+      </button>
+      <button id="navTabBatch" onclick="switchMainTab('batch')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+        <span>📊</span> 2. Batch Excel & DB MERi
+      </button>
+      <button id="navTabReport" onclick="switchMainTab('report')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+        <span>✅</span> 3. Report Done WA (<span id="navBadgeReport" class="mono">0</span>)
+      </button>
+      <button id="navTabManual" onclick="switchMainTab('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+        <span>💬</span> 4. Input Manual WA
+      </button>
     </div>
-    
-    <div class="row g-2">
-      <div class="col-6 col-sm-3 col-md-2">
-        <div class="filter-dropdown-box">
-          <label class="small text-muted">Tanggal Mulai</label>
-          <input type="date" class="form-control form-control-sm" id="startDate">
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-5 py-5">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: MONITORING & REMINDER SLA                                      -->
+    <!-- ===================================================================== -->
+    <section id="viewSla" class="space-y-5">
+
+      <!-- 5 Summary Metric Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div onclick="setStatusFilter('ALL')" class="card-soft p-4 cursor-pointer hover:border-indigo-400 transition">
+          <span class="text-[11px] font-bold uppercase text-slate-500">Total Aktif</span>
+          <div id="metricActive" class="text-2xl font-extrabold mono text-slate-900 mt-1">0</div>
+        </div>
+        <div onclick="setStatusFilter('OUT_SLA')" class="card-soft p-4 cursor-pointer hover:border-rose-400 transition border-l-4 border-l-rose-500">
+          <span class="text-[11px] font-bold uppercase text-rose-600">Out SLA</span>
+          <div id="metricOutSla" class="text-2xl font-extrabold mono text-rose-600 mt-1">0</div>
+        </div>
+        <div onclick="setStatusFilter('UNDER_30')" class="card-soft p-4 cursor-pointer hover:border-amber-500 transition border-l-4 border-l-amber-500">
+          <span class="text-[11px] font-bold uppercase text-amber-700">Kritis (< 30 Menit)</span>
+          <div id="metricUnder30" class="text-2xl font-extrabold mono text-amber-700 mt-1">0</div>
+        </div>
+        <div onclick="setStatusFilter('PENDING')" class="card-soft p-4 cursor-pointer hover:border-orange-400 transition border-l-4 border-l-orange-400">
+          <span class="text-[11px] font-bold uppercase text-orange-700">⏸ Pending</span>
+          <div id="metricPending" class="text-2xl font-extrabold mono text-orange-700 mt-1">0</div>
+        </div>
+        <div onclick="setStatusFilter('DONE')" class="card-soft p-4 cursor-pointer hover:border-emerald-400 transition border-l-4 border-l-emerald-500">
+          <span class="text-[11px] font-bold uppercase text-emerald-700">✓ Done</span>
+          <div id="metricDone" class="text-2xl font-extrabold mono text-emerald-700 mt-1">0</div>
         </div>
       </div>
-      <div class="col-6 col-sm-3 col-md-2">
-        <div class="filter-dropdown-box">
-          <label class="small text-muted">Tanggal Akhir</label>
-          <input type="date" class="form-control form-control-sm" id="endDate">
+
+      <!-- Reminder Queues (< 60m & < 30m) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Queue < 60 Menit -->
+        <div class="card-soft border-t-4 border-t-amber-500 p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <span>⚠️</span> Antrean Reminder < 60 Menit (<span id="countRem60" class="mono text-amber-700">0</span>)
+              </h2>
+              <p class="text-[11px] text-slate-500">Sisa waktu 31–60 menit. Tiket Pending/Done otomatis hilang.</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="copyReminderQueue('60', 'REG')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+                📋 Copy Reguler
+              </button>
+              <button onclick="copyReminderQueue('60', 'MMS')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                ⭐ Copy MMS
+              </button>
+            </div>
+          </div>
+          <div id="queue60List" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+            <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket aktif dalam rentang 31–60 menit.</div>
+          </div>
+        </div>
+
+        <!-- Queue < 30 Menit -->
+        <div id="queue30Box" class="card-soft border-t-4 border-t-rose-600 p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold text-rose-700 flex items-center gap-2">
+                <span>🚨</span> Antrean Kritis < 30 Menit (<span id="countRem30" class="mono">0</span>)
+              </h2>
+              <p class="text-[11px] text-slate-500">Sisa waktu 1–30 menit (otomatis menyertakan pesan urgent ASAP).</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="copyReminderQueue('30', 'REG')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                📋 Copy Reguler
+              </button>
+              <button onclick="copyReminderQueue('30', 'MMS')" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition">
+                ⭐ Copy MMS
+              </button>
+            </div>
+          </div>
+          <div id="queue30List" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+            <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket kritis di bawah 30 menit.</div>
+          </div>
         </div>
       </div>
-      <div class="col-6 col-sm-3 col-md-2">
-        <div class="filter-dropdown-box">
-          <label class="small text-muted">Leader</label>
-          <select class="form-select form-select-sm" id="leaderFilter">
-            <option value="">Any</option>
+
+      <!-- Filter, Search & Export Excel Bar -->
+      <div class="card-soft p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setStatusFilter('ALL')" id="btnFilterALL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua Aktif</button>
+          <button onclick="setStatusFilter('OUT_SLA')" id="btnFilterOUT_SLA" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Out SLA</button>
+          <button onclick="setStatusFilter('UNDER_30')" id="btnFilterUNDER_30" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">< 30 Menit</button>
+          <button onclick="setStatusFilter('UNDER_60')" id="btnFilterUNDER_60" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">< 60 Menit</button>
+          <button onclick="setStatusFilter('PENDING')" id="btnFilterPENDING" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">⏸ Pending</button>
+          <button onclick="setStatusFilter('DONE')" id="btnFilterDONE" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">✓ Done</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-1 min-w-[260px] max-w-xl">
+          <input type="text" id="searchTicketInput" oninput="renderTicketCards()" placeholder="Cari TID, Ticket ID, Merchant, Leader, Kota..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-indigo-500">
+          <button onclick="exportFilteredTicketsToExcel()" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5" title="Download data sesuai filter aktif ke file Excel">
+            <span>📥</span> Export Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Ticket Cards Grid -->
+      <div id="ticketsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="col-span-full py-12 text-center text-slate-400 text-sm">Memuat data tiket dari Google Sheets...</div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: BATCH EXCEL HARIAN & DATABASE LEADER MERi                      -->
+    <!-- ===================================================================== -->
+    <section id="viewBatch" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: MERi DB & Fallback Table -->
+      <div class="lg:col-span-4 space-y-5">
+        <div class="card-soft accent-border-amber p-5">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
+              <span>🗄️</span> DATABASE LEADER MERi (TGL 5)
+            </h2>
+            <span id="meriLastUpdate" class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">-</span>
+          </div>
+          <p class="text-xs text-slate-600 mb-3.5 leading-relaxed">
+            Acuan utama pengisian Leader berdasarkan <b>TID</b> (mendukung ratusan ribu TID via IndexedDB). Jika TID tidak ada di MERi, otomatis menggunakan wilayah RO/Kota.
+          </p>
+
+          <label for="meriFileInput" class="block w-full cursor-pointer border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/60 hover:bg-amber-50 rounded-xl p-3.5 text-center transition">
+            <span class="text-xs font-bold text-amber-800 block">+ Upload / Update File Excel MERi</span>
+            <span class="text-[11px] text-amber-600 mt-0.5 block">Bisa pilih banyak file sekaligus (10001–20000, dst.)</span>
+            <input type="file" id="meriFileInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleMeriUpload(event)">
+          </label>
+
+          <div id="meriProgressWrap" class="hidden mt-3">
+            <div class="flex justify-between text-[11px] text-amber-700 font-semibold mb-1">
+              <span id="meriProgressText">Membaca file MERi...</span>
+              <span id="meriProgressPct" class="mono">0%</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+              <div id="meriProgressBar" class="bg-amber-500 h-1.5 rounded-full transition-all" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs bg-slate-50 px-3 py-2 rounded-lg">
+            <span class="text-slate-600 font-medium">Tersimpan:</span>
+            <div class="flex items-center gap-2.5">
+              <span id="meriDbSummary" class="mono font-bold text-emerald-700">0 TID</span>
+              <button onclick="clearMeriDatabase()" class="text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-soft accent-border-emerald p-5">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-3 flex items-center gap-1.5">
+            <span>🗺️</span> FALLBACK AREA KOTA/RO → TEAM LEADER
+          </h2>
+          <div class="max-h-[380px] overflow-y-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-[11px]">
+              <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-2.5">RO</th>
+                  <th class="py-2 px-2.5">Team Leader</th>
+                  <th class="py-2 px-2.5">Area Kota</th>
+                </tr>
+              </thead>
+              <tbody id="refKotaTableBody" class="divide-y divide-slate-100 text-slate-700 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Upload Excel Harian -->
+      <div class="lg:col-span-8 space-y-5">
+        <div class="card-soft accent-border-indigo p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <span class="w-2 h-5 rounded-full bg-emerald-500"></span>
+                Upload File Excel Laporan Tiket Harian
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Mendukung format <b>laporan_tiket_*.xlsx</b> maupun file <b>Request Tiket (Channel)</b>.</p>
+            </div>
+            <button onclick="resetBatchPreview()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition">Reset File</button>
+          </div>
+
+          <label id="dropZone" for="dailyExcelInput" class="block w-full cursor-pointer border-2 border-dashed border-emerald-400 hover:border-emerald-600 bg-emerald-50/40 hover:bg-emerald-50/80 rounded-2xl p-8 text-center transition">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 text-xl shadow-sm">📥</div>
+            <p class="text-sm font-bold text-slate-800">Klik atau Tarik File Excel (<span class="text-emerald-700 mono">laporan_tiket_*.xlsx</span>) ke Sini</p>
+            <p class="text-xs text-slate-500 mt-1">Otomatis memetakan Leader via Database MERi (TID) + Fallback Wilayah RO & Sinkronisasi Channel</p>
+            <input type="file" id="dailyExcelInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleDailyExcelUpload(event)">
+          </label>
+
+          <!-- Summary Stats -->
+          <div id="batchSummaryBar" class="hidden mt-5 grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-slate-500 block">Total CM/SM</span>
+              <span id="statTotalRows" class="text-lg font-extrabold mono text-slate-900">0</span>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-indigo-700 block">On Progress</span>
+              <span id="statOnProgress" class="text-lg font-extrabold mono text-indigo-900">0</span>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-amber-700 block">Pending</span>
+              <span id="statPending" class="text-lg font-extrabold mono text-amber-800">0</span>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-emerald-700 block">Done (Excel)</span>
+              <span id="statDone" class="text-lg font-extrabold mono text-emerald-800">0</span>
+            </div>
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-sky-700 block">Via MERi</span>
+              <span id="statMatchedMeri" class="text-lg font-extrabold mono text-sky-800">0</span>
+            </div>
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
+              <span class="text-[10px] font-bold uppercase text-purple-700 block">Via Kota/RO</span>
+              <span id="statMatchedKota" class="text-lg font-extrabold mono text-purple-800">0</span>
+            </div>
+          </div>
+
+          <!-- Action Sync Button -->
+          <div id="batchActionRow" class="hidden mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-600 font-medium">
+              <span id="batchFileLabel" class="font-bold text-slate-900">File siap</span> — Dikirim bertahap per 100 baris agar anti-timeout.
+            </div>
+            <button id="btnPushBatch" onclick="pushBatchToSheet()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-2">
+              <span>🚀</span> Sinkronkan Semua ke Google Sheets
+            </button>
+          </div>
+        </div>
+
+        <!-- Preview Table -->
+        <div id="batchPreviewCard" class="hidden card-soft overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Pratinjau Data Hasil Mapping</h3>
+            <span id="previewCountBadge" class="text-xs mono font-bold text-slate-500">0 baris</span>
+          </div>
+          <div class="overflow-x-auto max-h-[420px]">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Ticket ID</th>
+                  <th class="py-2.5 px-3">Kat</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">TID</th>
+                  <th class="py-2.5 px-3">Merchant</th>
+                  <th class="py-2.5 px-3">Kendala / Tag</th>
+                  <th class="py-2.5 px-3">Start SLA</th>
+                  <th class="py-2.5 px-3">Team Leader</th>
+                  <th class="py-2.5 px-3">Sumber</th>
+                </tr>
+              </thead>
+              <tbody id="batchPreviewBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: REPORT DONE (KHUSUS CHANNEL WHATSAPP)                          -->
+    <!-- ===================================================================== -->
+    <section id="viewReport" class="hidden space-y-5">
+      <div class="card-soft accent-border-emerald p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2 h-5 rounded-full bg-emerald-500"></span>
+              Daftar Tiket DONE (Khusus Channel WhatsApp)
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Otomatis menyusun kalimat report <b>Supply Thermal</b> atau <b>Laporan Kunjungan</b> sesuai kendala & jam WIB saat ini. Tiket tetap tampil dan dapat di-copy ulang kapan saja.
+            </p>
+          </div>
+          <button onclick="syncAllDataFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
+            <span>🔄</span> Refresh
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <input type="text" id="searchDoneInput" oninput="renderReportDoneTable()" placeholder="Cari TID, Ticket ID, Merchant, Kendala, atau Leader..." class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-emerald-500">
+          <select id="filterReportStatus" onchange="renderReportDoneTable()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700">
+            <option value="ALL" selected>Semua Tiket WA (Tampil Semua)</option>
+            <option value="BELUM">Belum Report Saja</option>
+            <option value="DONE_REPORT">Sudah Done Report</option>
           </select>
+          <span class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            📱 Channel: WhatsApp Only
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-[540px] border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">TID</th>
+                <th class="py-2.5 px-3">Ticket ID</th>
+                <th class="py-2.5 px-3">Merchant</th>
+                <th class="py-2.5 px-3">Kendala & Jenis Report</th>
+                <th class="py-2.5 px-3">Team Leader</th>
+                <th class="py-2.5 px-3">Status Report</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="reportDoneTableBody" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="7" class="py-8 text-center text-slate-400">Memuat data tiket DONE WhatsApp dari Google Sheets...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-      <div class="col-6 col-sm-3 col-md-2">
-        <div class="filter-dropdown-box">
-          <label class="small text-muted">Status tiket</label>
-          <select class="form-select form-select-sm" id="statusFilter">
-            <option value="">Any</option>
-            <option value="Pending">Pending</option>
-            <option value="On Progress">On Progress</option>
-            <option value="Done">Done</option>
-          </select>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: INPUT MANUAL WA                                                -->
+    <!-- ===================================================================== -->
+    <section id="viewManual" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="card-soft accent-border-indigo p-5 flex flex-col">
+        <h2 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+          <span>💬</span> Paste Format Tiket WhatsApp
+        </h2>
+        <textarea id="rawWaInput" oninput="parseWaMessage()" rows="13" class="w-full flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs mono text-slate-800 focus:outline-none focus:border-indigo-500" placeholder="Tempel pesan tiket dari grup WhatsApp di sini..."></textarea>
+        <div class="flex gap-2 mt-3">
+          <button onclick="document.getElementById('rawWaInput').value=''; parseWaMessage();" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">Clear</button>
+          <button onclick="parseWaMessage()" class="flex-1 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold">Ekstrak Otomatis</button>
         </div>
       </div>
-      <div class="col-12 col-md-4">
-        <div class="filter-dropdown-box">
-          <label class="small text-muted">Proses Filter</label>
-          <select class="form-select form-select-sm" id="processFilter">
-            <option value="">Any (SM / CM / FU)</option>
-            <option value="SM">SM Only</option>
-            <option value="CM">CM Only</option>
-            <option value="FU">FU Only</option>
-          </select>
+
+      <div class="card-soft accent-border-emerald p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Hasil Ekstraksi & Kirim</h2>
+          <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Channel: WhatsApp</span>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <main class="dashboard-viewport">
-    <div id="errorAlert" class="alert alert-danger d-none mb-3" role="alert"></div>
-
-    <div class="it-dashboard-banner">
-      Dashboard Kendala (WA HD)
-    </div>
-
-    <div class="row g-3 mb-4" id="kpiSection">
-      <div class="col-6 col-lg-3">
-        <div class="pose-kpi-card bg-pastel-gray">
-          <div class="kpi-title">Total Kendala</div>
-          <div class="kpi-value" id="kpiAllTotal">0</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-slate-500 font-bold">Kategori SLA</label>
+            <select id="fKategori" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-slate-800">
+              <option value="CM">CM (Corrective)</option>
+              <option value="SM">SM (Support)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500 font-bold">TID</label>
+            <input type="text" id="fTid" oninput="autoFillLeaderFromTidOrKota()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs mono font-bold text-indigo-700">
+          </div>
         </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="pose-kpi-card bg-pastel-blue">
-          <div class="kpi-title">On Progress</div>
-          <div class="kpi-value" id="kpiAllProgress">0</div>
+        <div>
+          <label class="text-[11px] text-slate-500 font-bold">Merchant</label>
+          <input type="text" id="fMerchant" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800">
         </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="pose-kpi-card bg-pastel-yellow">
-          <div class="kpi-title">Pending</div>
-          <div class="kpi-value" id="kpiAllPending">0</div>
+        <div>
+          <label class="text-[11px] text-slate-500 font-bold">Kendala</label>
+          <input type="text" id="fKendala" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800">
         </div>
-      </div>
-      <div class="col-6 col-lg-3">
-        <div class="pose-kpi-card bg-pastel-green">
-          <div class="kpi-title">Done Total</div>
-          <div class="kpi-value" id="kpiAllDone">0</div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] text-slate-500 font-bold">Team Leader</label>
+            <input type="text" id="fLeader" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-bold text-emerald-700">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500 font-bold">Kota / Pelapor</label>
+            <input type="text" id="fPelapor" oninput="autoFillLeaderFromTidOrKota()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-800">
+          </div>
         </div>
+        <button id="btnSubmitManual" onclick="submitManualTicket()" class="w-full py-3 mt-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md shadow-indigo-600/20 transition">
+          🚀 Simpan Tiket WA ke Google Sheets
+        </button>
       </div>
-    </div>
+    </section>
 
-    <div class="row g-2 mb-4 text-center">
-      <div class="col-4"><div class="p-2 border rounded bg-light small text-muted">Total SM: <strong class="text-dark" id="kpiSM">0</strong></div></div>
-      <div class="col-4"><div class="p-2 border rounded bg-light small text-muted">Total CM: <strong class="text-dark" id="kpiCM">0</strong></div></div>
-      <div class="col-4"><div class="p-2 border rounded bg-light small text-muted">Total FU: <strong class="text-dark" id="kpiFU">0</strong></div></div>
-    </div>
-
-    <div class="it-dashboard-sub-banner text-uppercase">
-      Top 10 Leaders Status Analytics
-    </div>
-
-    <div class="glass-card table-card-container mb-4">
-      <div class="chart-wrapper">
-        <canvas id="leaderChart"></canvas>
-      </div>
-    </div>
-
-    <div class="it-dashboard-sub-banner">
-      List of Task
-    </div>
-
-    <div class="glass-card table-card-container">
-      <div class="table-responsive">
-        <table id="kendalaTable" class="table table-striped table-hover align-middle w-100">
-          <thead>
-            <tr>
-              <th>Tanggal</th>
-              <th>TID</th>
-              <th>Nama Merchant</th>
-              <th>Leader</th>
-              <th>Kendala</th>
-              <th>SM</th>
-              <th>CM</th>
-              <th>FU</th>
-              <th>Status tiket</th>
-              <th>Note</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </div>
   </main>
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
-  <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
-  <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
-  <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="js/app.js"></script>
+  <!-- MODAL SETTINGS API URL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Konfigurasi Google Apps Script</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-600 font-bold block mb-1.5">URL Web App Apps Script (akhiran /exec)</label>
+        <input type="text" id="webhookUrlInput" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs mono text-slate-800">
+        <p class="text-[11px] text-slate-500 mt-1.5">Pastikan di Apps Script: <b>Who has access = Anyone</b> (Siapa saja).</p>
+      </div>
+      <div id="apiTestResult" class="hidden text-xs font-semibold p-2.5 rounded-xl"></div>
+      <div class="flex justify-between items-center gap-2 pt-2">
+        <button onclick="testWebhookConnection()" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold">🔌 Tes Koneksi</button>
+        <div class="flex gap-2">
+          <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Tutup</button>
+          <button onclick="saveWebhookUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan URL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2.5 max-w-lg">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">Berhasil!</span>
+  </div>
+
+  <script>
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbyxsqgX8ISMKFxqajNODzXth_IhPGaigE3uIzJZo0xW0wuU0NaEQEcbBd51iCYgavCRaQ/exec";
+    let webhookUrl = localStorage.getItem("edc_sla_webhook_url") || DEFAULT_WEBHOOK_URL;
+
+    let allTickets = [];
+    let doneWaTicketsCache = [];
+    let parsedBatchTickets = [];
+    let currentFilter = "ALL";
+    let soundAlarmEnabled = true;
+    let refreshSecondsLeft = 180;
+    let lastAlarmed30Ids = new Set();
+
+    // 23 TEAM LEADER LENGKAP UNTUK MAPPING WILAYAH
+    const LEADER_FALLBACK_RULES = [
+      { ro: "BALI-NUSRA", leader: "Arif Novri Rahmad", area: "KOTA DENPASAR", keywords: ["DENPASAR", "GIANYAR", "TABANAN", "KLUNGKUNG", "BANGLI", "KARANGASEM", "BULELENG", "JEMBRANA", "BALI"] },
+      { ro: "BALI-NUSRA", leader: "Muhammad Rizqie Maldini", area: "NUSRA", keywords: ["NUSRA", "MATARAM", "LOMBOK", "SUMBAWA", "BIMA", "DOMPU", "KUPANG", "NTT", "NTB", "FLORES", "ENDE", "MAUMERE", "LABUAN BAJO", "SUMBA"] },
+      { ro: "BALI-NUSRA", leader: "I Gede Budhi Sanjaya", area: "KAB BADUNG", keywords: ["BADUNG", "KUTA", "NUSA DUA", "JIMBARAN", "SEMINYAK", "CANGGU", "MENGWI"] },
+      { ro: "DIY DAN JATENG", leader: "Sigit Novianto", area: "JOGJA", keywords: ["JOGJA", "YOGYAKARTA", "SLEMAN", "BANTUL", "KULON PROGO", "GUNUNGKIDUL", "MAGELANG", "KEBUMEN", "PURWOREJO"] },
+      { ro: "DIY DAN JATENG", leader: "Andri Kurniawan", area: "SOLO", keywords: ["SOLO", "SURAKARTA", "KLATEN", "BOYOLALI", "SRAGEN", "KARANGANYAR", "WONOGIRI", "SUKOHARJO", "SALATIGA"] },
+      { ro: "DIY DAN JATENG", leader: "Ricky Mahendra", area: "SEMARANG", keywords: ["SEMARANG", "KUDUS", "PATI", "JEPARA", "DEMAK", "KENDAL", "PEKALONGAN", "TEGAL", "BREBES", "PURWOKERTO", "BANYUMAS", "CILACAP", "JATENG"] },
+      { ro: "JAKARTA", leader: "Muhammad Fazri", area: "JAKBAR, TANGERANG, TANGSEL", keywords: ["JAKBAR", "JAKARTA BARAT", "TANGERANG", "TANGSEL", "SERPONG", "BSD", "CIPUTAT", "PAMULANG", "CILEDUG", "BANTEN", "SERANG", "CILEGON"] },
+      { ro: "JAKARTA", leader: "Rizky Ramadhan", area: "JAKSEL, JAKPUS, JAKUT", keywords: ["JAKSEL", "JAKARTA SELATAN", "JAKPUS", "JAKARTA PUSAT", "JAKUT", "JAKARTA UTARA", "KEMAYORAN", "KELAPA GADING", "TANJUNG PRIOK", "SUDIRMAN", "THAMRIN", "KUNINGAN", "KEBAYORAN"] },
+      { ro: "JAKARTA", leader: "Fajar Gunawan", area: "DEPOK JAKTIM BOGOR BEKASI", keywords: ["DEPOK", "JAKTIM", "JAKARTA TIMUR", "BOGOR", "BEKASI", "CIKARANG", "CIBUBUR", "CIBINONG"] },
+      { ro: "JAWA BARAT", leader: "Muhammad Ichsan", area: "KARAWANG TASIK PURWAKARTA KAB BANDUNG", keywords: ["KARAWANG", "TASIK", "TASIKMALAYA", "PURWAKARTA", "SUBANG", "GARUT", "CIAMIS", "BANJAR", "PANGANDARAN", "INDRAMAYU", "CIREBON", "KUNINGAN", "MAJALENGKA", "SUMEDANG", "CIMAHI", "BANDUNG BARAT", "KAB BANDUNG", "KAB. BANDUNG", "KABUPATEN BANDUNG"] },
+      { ro: "JAWA BARAT", leader: "Abdul Aziz Alim", area: "KOTA BANDUNG", keywords: ["KOTA BANDUNG", "BANDUNG KOT", "BANDUNG"] },
+      { ro: "JAWA BARAT", leader: "Lefridayana Ashendra Putra", area: "CIANJUR SUKABUMI KAB BANDUNG", keywords: ["CIANJUR", "SUKABUMI"] },
+      { ro: "JAWA TIMUR", leader: "Bagus Febrianto Pamungkas", area: "MALANG", keywords: ["MALANG", "BATU", "BLITAR", "KEDIRI", "TULUNGAGUNG", "TRENGGALEK", "NGANJUK", "MADIUN", "PONOROGO", "PACITAN", "NGAWI", "MAGETAN", "JEMBER", "BANYUWANGI", "PROBOLINGGO", "PASURUAN", "LUMAJANG", "BONDOWOSO", "SITUBONDO"] },
+      { ro: "JAWA TIMUR", leader: "Setiawan", area: "SURABAYA", keywords: ["SURABAYA", "SIDOARJO", "GRESIK", "MOJOKERTO", "JOMBANG", "LAMONGAN", "TUBAN", "BOJONEGORO", "BANGKALAN", "SAMPANG", "PAMEKASAN", "SUMENEP", "MADURA", "JATIM"] },
+      { ro: "KALIMANTAN", leader: "Ahmad Syarifullah", area: "PONTIANAK", keywords: ["PONTIANAK", "SINGKAWANG", "KETAPANG", "SINTANG", "SAMBAS", "KALBAR", "KALIMANTAN BARAT", "PALANGKARAYA", "SAMPIT", "PANGKALAN BUN", "KALTENG", "BANJARMASIN", "BANJARBARU", "MARTAPURA", "KALSEL"] },
+      { ro: "KALIMANTAN", leader: "Rizki Mutia Anggraini", area: "SAMARINDA", keywords: ["SAMARINDA", "BALIKPAPAN", "BONTANG", "KUTAI", "TENGGARONG", "BERAU", "TARAKAN", "BULUNGAN", "NUNUKAN", "KALTIM", "KALTARA", "KALIMANTAN"] },
+      { ro: "SULAMPAPUA", leader: "Andika", area: "MAKASSAR", keywords: ["MAKASSAR", "GOWA", "MAROS", "PARE", "PAREPARE", "PALOPO", "BONE", "BULUKUMBA", "SULSEL", "KENDARI", "BAUBAU", "SULTRA", "PALU", "POSO", "LUWUK", "SULTENG", "MAMUJU", "SULBAR"] },
+      { ro: "SULAMPAPUA", leader: "Riyan Ibrahim Muda", area: "MANADO", keywords: ["MANADO", "BITUNG", "TOMOHON", "MINAHASA", "KOTAMOBAGU", "SULUT", "GORONTALO", "AMBON", "MALUKU", "TERNATE", "JAYAPURA", "SORONG", "TIMIKA", "MERAUKE", "MANOKWARI", "PAPUA"] },
+      { ro: "SUMATRA", leader: "Hardadi Fajar Nur Hendro", area: "LAMPUNG", keywords: ["LAMPUNG", "BANDAR LAMPUNG", "METRO", "PRINGSEWU", "KOTABUMI"] },
+      { ro: "SUMATRA", leader: "Syuref Mahasra", area: "PADANG", keywords: ["PADANG", "BUKITTINGGI", "PAYAKUMBUH", "PARIAMAN", "SOLOK", "SUMBAR"] },
+      { ro: "SUMATRA", leader: "Angga Afriansyah", area: "PALEMBANG", keywords: ["PALEMBANG", "LUBUKLINGGAU", "PRABUMULIH", "PAGAR ALAM", "BATURAJA", "MUARA ENIM", "SUMSEL", "JAMBI", "BENGKULU", "PANGKAL PINANG", "BANGKA", "BELITUNG"] },
+      { ro: "SUMATRA", leader: "Toya Muthia Septinabilla", area: "PEKANBARU", keywords: ["PEKANBARU", "DUMAI", "DURI", "BENGKALIS", "KAMPAR", "SIAK", "PELALAWAN", "RIAU", "BATAM", "TANJUNG PINANG", "KEPRI"] },
+      { ro: "SUMATRA", leader: "Bayu Aditama", area: "MEDAN", keywords: ["MEDAN", "BINJAI", "DELI SERDANG", "PEMATANGSIANTAR", "SIANTAR", "TEBING TINGGI", "KISARAN", "RANTAU PRAPAT", "PADANGSIDIMPUAN", "SIBOLGA", "SUMUT", "ACEH", "BANDA ACEH", "LHOKSEUMAWE", "LANGSA", "MEULABOH"] }
+    ];
+
+    // PEMETAAN LENGKAP 23 TEAM LEADER + ADMIN + BM + DEDUPLIKASI OTOMATIS
+    const LEADER_TAG_RULES = [
+      { leader: "Arif Novri Rahmad", leaderTag: "@Arif", adminTags: ["@April"], bmTag: "@Harri", keywords: ["ARIF NOVRI", "DENPASAR", "BALI"] },
+      { leader: "Muhammad Rizqie Maldini", leaderTag: "@Maldini", adminTags: ["@April"], bmTag: "@Harri", keywords: ["MALDINI", "RIZQIE", "NUSRA", "MATARAM", "LOMBOK", "KUPANG", "NTT", "NTB"] },
+      { leader: "I Gede Budhi Sanjaya", leaderTag: "@Budhi", adminTags: ["@April"], bmTag: "@Harri", keywords: ["BUDHI", "GEDE", "BADUNG", "KUTA", "NUSA DUA"] },
+      { leader: "Sigit Novianto", leaderTag: "@Sigit", adminTags: ["@Meriatul"], bmTag: "@Heru", keywords: ["SIGIT", "JOGJA", "YOGYAKARTA", "SLEMAN", "BANTUL"] },
+      { leader: "Andri Kurniawan", leaderTag: "@Andri", adminTags: ["@Meriatul"], bmTag: "@Heru", keywords: ["ANDRI KURNIAWAN", "SOLO", "SURAKARTA", "KLATEN", "SRAGEN"] },
+      { leader: "Ricky Mahendra", leaderTag: "@Ricky", adminTags: ["@Meriatul"], bmTag: "@Heru", keywords: ["RICKY", "SEMARANG", "KUDUS", "TEGAL", "PURWOKERTO", "JATENG"] },
+      { leader: "Muhammad Fazri", leaderTag: "@Fazri", adminTags: ["@Danar", "@Risky"], bmTag: "@Sarip", keywords: ["FAZRI", "JAKBAR", "JAKARTA BARAT", "TANGERANG", "TANGSEL", "SERPONG", "BSD"] },
+      { leader: "Rizky Ramadhan", leaderTag: "@Rizdan", adminTags: ["@Danar", "@Risky"], bmTag: "@Sarip", keywords: ["RIZKY RAMADHAN", "JAKSEL", "JAKARTA SELATAN", "JAKPUS", "JAKARTA PUSAT", "JAKUT", "JAKARTA UTARA"] },
+      { leader: "Fajar Gunawan", leaderTag: "@Fajar", adminTags: ["@Danar", "@Risky"], bmTag: "@Sarip", keywords: ["FAJAR GUNAWAN", "DEPOK", "JAKTIM", "JAKARTA TIMUR", "BOGOR", "BEKASI", "CIKARANG"] },
+      { leader: "Muhammad Ichsan", leaderTag: "@Ichsan", adminTags: ["@Farah"], bmTag: "@Abdul", keywords: ["ICHSAN", "KARAWANG", "TASIK", "PURWAKARTA", "SUBANG", "GARUT", "CIREBON", "KAB BANDUNG"] },
+      { leader: "Abdul Aziz Alim", leaderTag: "@Abdul", adminTags: ["@Farah"], bmTag: "@Abdul", keywords: ["ABDUL AZIZ", "KOTA BANDUNG", "BANDUNG"] },
+      { leader: "Lefridayana Ashendra Putra", leaderTag: "@Lefri", adminTags: ["@Farah"], bmTag: "@Abdul", keywords: ["LEFRI", "CIANJUR", "SUKABUMI"] },
+      { leader: "Bagus Febrianto Pamungkas", leaderTag: "@Bagus", adminTags: ["@Marisa"], bmTag: "@Heru", keywords: ["BAGUS", "MALANG", "KEDIRI", "JEMBER", "BANYUWANGI", "MADIUN"] },
+      { leader: "Setiawan", leaderTag: "@Setiawan", adminTags: ["@Marisa"], bmTag: "@Heru", keywords: ["SETIAWAN", "SURABAYA", "SIDOARJO", "GRESIK", "MOJOKERTO", "JATIM"] },
+      { leader: "Ahmad Syarifullah", leaderTag: "@Syarif", adminTags: ["@Soffa"], bmTag: "@Mutia", keywords: ["SYARIF", "PONTIANAK", "BANJARMASIN", "PALANGKARAYA", "KALBAR", "KALSEL", "KALTENG"] },
+      { leader: "Rizki Mutia Anggraini", leaderTag: "@Mutia", adminTags: ["@Soffa"], bmTag: "@Mutia", keywords: ["MUTIA", "SAMARINDA", "BALIKPAPAN", "TARAKAN", "KALTIM", "KALTARA", "KALIMANTAN"] },
+      { leader: "Andika", leaderTag: "@Andika", adminTags: ["@Irham"], bmTag: "@Harri", keywords: ["ANDIKA", "MAKASSAR", "KENDARI", "PALU", "SULSEL", "SULTRA", "SULTENG"] },
+      { leader: "Riyan Ibrahim Muda", leaderTag: "@Riyan", adminTags: ["@Irham"], bmTag: "@Harri", keywords: ["RIYAN", "MANADO", "GORONTALO", "AMBON", "JAYAPURA", "SORONG", "PAPUA", "SULUT"] },
+      { leader: "Hardadi Fajar Nur Hendro", leaderTag: "@Hardadi", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["HARDADI", "LAMPUNG", "BANDAR LAMPUNG"] },
+      { leader: "Syuref Mahasra", leaderTag: "@Syuref", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["SYUREF", "PADANG", "BUKITTINGGI", "SUMBAR"] },
+      { leader: "Angga Afriansyah", leaderTag: "@Angga", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["ANGGA", "PALEMBANG", "JAMBI", "BENGKULU", "BANGKA", "SUMSEL"] },
+      { leader: "Toya Muthia Septinabilla", leaderTag: "@Toya", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["TOYA", "PEKANBARU", "BATAM", "DUMAI", "RIAU", "KEPRI"] },
+      { leader: "Bayu Aditama", leaderTag: "@Bayu", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["BAYU", "MEDAN", "ACEH", "SIANTAR", "SUMUT"] }
+    ];
+
+    // =========================================================================
+    // COPY TEXT HELPER (1-KLIK COPY TID / TICKET ID)
+    // =========================================================================
+    async function quickCopyText(val, label) {
+      const clean = String(val || "").trim();
+      if (!clean || clean === "-") return;
+      try {
+        await navigator.clipboard.writeText(clean);
+        showToast(`${label} disalin: ${clean}`, "📋");
+      } catch (e) {
+        showToast("Gagal menyalin teks.", "❌");
+      }
+    }
+
+    // =========================================================================
+    // TAB SWITCHER
+    // =========================================================================
+    function switchMainTab(tabName) {
+      const views = {
+        sla: "viewSla",
+        batch: "viewBatch",
+        report: "viewReport",
+        manual: "viewManual"
+      };
+      const buttons = {
+        sla: "navTabSla",
+        batch: "navTabBatch",
+        report: "navTabReport",
+        manual: "navTabManual"
+      };
+
+      Object.values(views).forEach(id => document.getElementById(id).classList.add("hidden"));
+      Object.values(buttons).forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove("bg-indigo-600", "text-white", "shadow-sm");
+        el.classList.add("text-slate-600", "hover:bg-slate-100");
+      });
+
+      document.getElementById(views[tabName]).classList.remove("hidden");
+      const activeBtn = document.getElementById(buttons[tabName]);
+      activeBtn.classList.remove("text-slate-600", "hover:bg-slate-100");
+      activeBtn.classList.add("bg-indigo-600", "text-white", "shadow-sm");
+
+      if (tabName === "report") renderReportDoneTable();
+    }
+
+    // =========================================================================
+    // API & SYNC HELPERS
+    // =========================================================================
+    function updateConnBadge(ok) {
+      const dot = document.getElementById("connDot");
+      const lbl = document.getElementById("connLabel");
+      if (ok) {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+        lbl.textContent = "API Aktif";
+      } else {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+        lbl.textContent = "Cek API";
+      }
+    }
+
+    async function postToAppsScript(payloadObj) {
+      if (!webhookUrl) throw new Error("URL Web App Apps Script belum diisi.");
+      const res = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payloadObj)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error("Respons Apps Script bukan JSON. Pastikan akses deployment = Anyone.");
+      }
+    }
+
+    async function syncAllDataFromSheet(manual = false) {
+      if (!webhookUrl) {
+        updateConnBadge(false);
+        return;
+      }
+      try {
+        const res = await fetch(webhookUrl);
+        const json = await res.json();
+        if (json.status === "success" && Array.isArray(json.data)) {
+          updateConnBadge(true);
+          allTickets = json.data;
+          refreshSecondsLeft = 180;
+
+          updateSlaDashboardUI();
+
+          doneWaTicketsCache = allTickets.filter(r =>
+            String(r.status || "").toUpperCase() === "DONE" && isWhatsAppChannel(r.channel)
+          );
+          const unreportedWaCount = doneWaTicketsCache.filter(r => r.reportStatus !== "Done Report").length;
+          document.getElementById("navBadgeReport").textContent = unreportedWaCount;
+          renderReportDoneTable();
+
+          if (manual) showToast("Data berhasil disinkronkan dari Google Sheets!");
+        }
+      } catch (err) {
+        updateConnBadge(false);
+        if (manual) showToast("Gagal mengambil data dari Google Sheets.", "❌");
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: MONITORING SLA, EXPORT EXCEL, REMINDER AUTO-TAGS, PENDING & DONE
+    // =========================================================================
+    function buildTagsForTicket(ticket) {
+      const ldrRaw = String(ticket.leader || "").toUpperCase().trim();
+      const areaRaw = `${ticket.pelapor || ""} ${ticket.merchant || ""}`.toUpperCase();
+
+      let matched = null;
+      if (ldrRaw && ldrRaw !== "-") {
+        matched = LEADER_TAG_RULES.find(r =>
+          r.leader.toUpperCase() === ldrRaw ||
+          ldrRaw.includes(r.leaderTag.replace("@", "").toUpperCase()) ||
+          r.leader.toUpperCase().includes(ldrRaw)
+        );
+      }
+      if (!matched) {
+        matched = LEADER_TAG_RULES.find(r => r.keywords.some(kw => areaRaw.includes(kw)));
+      }
+
+      if (!matched) {
+        return ldrRaw && ldrRaw !== "-" ? `@${ticket.leader.split(" ")[0]}` : "@Team";
+      }
+
+      const orderedTags = [matched.leaderTag, ...matched.adminTags, matched.bmTag];
+      const uniqueTags = [];
+      const seen = new Set();
+      for (const tag of orderedTags) {
+        const key = tag.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniqueTags.push(tag);
+        }
+      }
+      return uniqueTags.join(" ");
+    }
+
+    function isMmsTicket(t) {
+      const blob = `${t.ticketId || ""} ${t.merchant || ""} ${t.kendala || ""} ${t.pelapor || ""} ${t.channel || ""}`.toUpperCase();
+      return blob.includes("MMS");
+    }
+
+    function getRemainingMinutes(ticket) {
+      if (!ticket.batasSlaISO) return 9999;
+      const deadline = new Date(ticket.batasSlaISO).getTime();
+      if (isNaN(deadline)) return 9999;
+      return Math.floor((deadline - Date.now()) / 60000);
+    }
+
+    function formatCountdown(msDiff) {
+      const isOver = msDiff < 0;
+      const absMs = Math.abs(msDiff);
+      const totalSec = Math.floor(absMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return (isOver ? "LEWAT " : "") + `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    function playChimeSound() {
+      if (!soundAlarmEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
+    }
+
+    function playUrgentSirenSound() {
+      if (!soundAlarmEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(750, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(1050, ctx.currentTime + 0.25);
+        osc.frequency.linearRampToValueAtTime(750, ctx.currentTime + 0.5);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.55);
+      } catch (e) {}
+    }
+
+    function toggleSoundAlarm() {
+      soundAlarmEnabled = !soundAlarmEnabled;
+      document.getElementById("alarmIcon").textContent = soundAlarmEnabled ? "🔔" : "🔕";
+      document.getElementById("alarmLabel").textContent = soundAlarmEnabled ? "Alarm: AKTIF" : "Alarm: MATI";
+      if (soundAlarmEnabled) playChimeSound();
+    }
+
+    async function markTicketDone(ticketId) {
+      const target = allTickets.find(t => String(t.ticketId) === String(ticketId));
+      if (target) {
+        target.status = "DONE";
+        target.waktuSelesai = new Date().toLocaleString("id-ID");
+        if (isWhatsAppChannel(target.channel)) {
+          doneWaTicketsCache = allTickets.filter(r =>
+            String(r.status || "").toUpperCase() === "DONE" && isWhatsAppChannel(r.channel)
+          );
+          document.getElementById("navBadgeReport").textContent = doneWaTicketsCache.filter(r => r.reportStatus !== "Done Report").length;
+        }
+      }
+      playChimeSound();
+      updateSlaDashboardUI();
+      showToast(`Tiket ${ticketId} ditandai DONE!`);
+      postToAppsScript({ action: "COMPLETE_TICKET", ticketId: String(ticketId) }).catch(() => {});
+    }
+
+    async function markTicketPending(ticketId) {
+      const target = allTickets.find(t => String(t.ticketId) === String(ticketId));
+      if (target) target.status = "PENDING";
+      playChimeSound();
+      updateSlaDashboardUI();
+      showToast(`Tiket ${ticketId} dipindah ke ⏸ PENDING & dihapus dari antrean reminder!`, "⏸");
+      postToAppsScript({ action: "PENDING_TICKET", ticketId: String(ticketId) }).catch(() => {});
+    }
+
+    function buildReminderMessage(tickets, stage, modeType) {
+      const headerTitle = modeType === "MMS" ? "*REMINDER MMS* 🚨🚨🚨" : "REMINDER SLA 🚨🚨🚨";
+      const limitLabel = stage === "30" ? "30" : "60";
+
+      const lines = tickets.map(t => {
+        const sisa = Math.max(1, getRemainingMinutes(t));
+        const tags = buildTagsForTicket(t);
+        return `TID: ${t.tid} | ${t.merchant} | ${t.kendala} | Sisa: ${sisa}m | ${tags}`;
+      });
+
+      let msg = `${headerTitle}\n\n` +
+        `Mohon dibantu team segera tindaklanjuti laporan dengan tid berikut SLA < ${limitLabel} Menit tersisa jika terkendala kunjungan dipastikan tidak dalam *ONPROGRESS*. Terima kasih\n\n` +
+        lines.join("\n");
+
+      if (stage === "30") {
+        msg += `\n\n*MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKAN KUNJUNGAN DIBAWAH SLA SEBELUM TIKET MENJADI OUT SLA. TERIMA KASIH ATAS PERHATIANNYA. ASAP*`;
+      }
+      return msg;
+    }
+
+    async function copyReminderQueue(stage, modeType) {
+      const activeOnly = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
+      const inRange = activeOnly.filter(t => {
+        const mins = getRemainingMinutes(t);
+        if (stage === "60") return mins > 30 && mins <= 60;
+        return mins > 0 && mins <= 30;
+      });
+
+      const filteredByType = inRange.filter(t => modeType === "MMS" ? isMmsTicket(t) : !isMmsTicket(t));
+
+      if (!filteredByType.length) {
+        showToast(`Tidak ada tiket ${modeType} di antrean < ${stage} Menit.`, "ℹ️");
+        return;
+      }
+
+      const finalText = buildReminderMessage(filteredByType, stage, modeType);
+      await navigator.clipboard.writeText(finalText);
+      showToast(`Teks ${modeType} (< ${stage}m) disalin untuk ${filteredByType.length} tiket!`);
+
+      const ticketIds = filteredByType.map(t => t.ticketId);
+      postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds }).catch(() => {});
+    }
+
+    function getFilteredSlaTickets() {
+      const query = document.getElementById("searchTicketInput").value.toLowerCase().trim();
+      return allTickets.filter(t => {
+        const st = String(t.status || "").toUpperCase();
+        const mins = getRemainingMinutes(t);
+
+        if (currentFilter === "ALL" && st !== "ON PROGRESS") return false;
+        if (currentFilter === "OUT_SLA" && (st !== "ON PROGRESS" || mins > 0)) return false;
+        if (currentFilter === "UNDER_30" && (st !== "ON PROGRESS" || mins <= 0 || mins > 30)) return false;
+        if (currentFilter === "UNDER_60" && (st !== "ON PROGRESS" || mins <= 30 || mins > 60)) return false;
+        if (currentFilter === "PENDING" && st !== "PENDING") return false;
+        if (currentFilter === "DONE" && st !== "DONE") return false;
+
+        if (query) {
+          const blob = `${t.tid} ${t.ticketId} ${t.merchant} ${t.kendala} ${t.leader} ${t.pelapor}`.toLowerCase();
+          if (!blob.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    // EXPORT EXCEL SESUAI FILTER AKTIF
+    function exportFilteredTicketsToExcel() {
+      const list = getFilteredSlaTickets();
+      if (!list.length) {
+        showToast("Tidak ada data tiket untuk di-export pada filter ini.", "⚠️");
+        return;
+      }
+
+      const exportRows = list.map((t, idx) => {
+        const st = String(t.status || "").toUpperCase();
+        const deadlineMs = t.batasSlaISO ? new Date(t.batasSlaISO).getTime() : Date.now();
+        const diffMs = deadlineMs - Date.now();
+        const sisaStr = st === "PENDING" ? "DI-PENDING" : st === "DONE" ? "SELESAI" : formatCountdown(diffMs);
+
+        return {
+          "No": idx + 1,
+          "Ticket ID": String(t.ticketId || "-"),
+          "Kategori": String(t.kategori || "CM"),
+          "TID": String(t.tid || "-"),
+          "Merchant": String(t.merchant || "-"),
+          "Kendala": String(t.kendala || "-"),
+          "Team Leader": String(t.leader || "-"),
+          "Tags": buildTagsForTicket(t),
+          "Kota / Pelapor": String(t.pelapor || "-"),
+          "Channel": String(t.channel || "-"),
+          "Start SLA": String(t.waktuTampil || "-"),
+          "Sisa Waktu SLA": sisaStr,
+          "Status": st,
+          "Waktu Selesai / Pending": String(t.waktuSelesai || "-")
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Data_SLA");
+
+      const dateTag = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+      const fileName = `Export_SLA_${currentFilter}_${dateTag}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast(`Berhasil mengunduh ${exportRows.length} baris ke ${fileName}!`, "📥");
+    }
+
+    function updateSlaDashboardUI() {
+      const activeTickets = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
+      const pendingTickets = allTickets.filter(t => String(t.status || "").toUpperCase() === "PENDING");
+      const doneTickets = allTickets.filter(t => String(t.status || "").toUpperCase() === "DONE");
+
+      const outSlaTickets = activeTickets.filter(t => getRemainingMinutes(t) <= 0);
+      const under30Tickets = activeTickets.filter(t => {
+        const m = getRemainingMinutes(t);
+        return m > 0 && m <= 30;
+      });
+      const under60Tickets = activeTickets.filter(t => {
+        const m = getRemainingMinutes(t);
+        return m > 30 && m <= 60;
+      });
+
+      document.getElementById("navBadgeSla").textContent = activeTickets.length;
+      document.getElementById("metricActive").textContent = activeTickets.length;
+      document.getElementById("metricOutSla").textContent = outSlaTickets.length;
+      document.getElementById("metricUnder30").textContent = under30Tickets.length;
+      document.getElementById("metricPending").textContent = pendingTickets.length;
+      document.getElementById("metricDone").textContent = doneTickets.length;
+
+      document.getElementById("countRem60").textContent = under60Tickets.length;
+      document.getElementById("countRem30").textContent = under30Tickets.length;
+
+      let hasNewCritical = false;
+      under30Tickets.forEach(t => {
+        if (!lastAlarmed30Ids.has(String(t.ticketId))) {
+          lastAlarmed30Ids.add(String(t.ticketId));
+          hasNewCritical = true;
+        }
+      });
+      if (hasNewCritical) playUrgentSirenSound();
+
+      const box30 = document.getElementById("queue30Box");
+      if (under30Tickets.length > 0) box30.classList.add("urgent-pulse");
+      else box30.classList.remove("urgent-pulse");
+
+      renderReminderQueueList("queue60List", under60Tickets, "amber");
+      renderReminderQueueList("queue30List", under30Tickets, "rose");
+      renderTicketCards();
+    }
+
+    function renderReminderQueueList(containerId, list, colorTone) {
+      const container = document.getElementById(containerId);
+      if (!list.length) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket aktif pada rentang waktu ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const sisa = Math.max(1, getRemainingMinutes(t));
+        const tags = buildTagsForTicket(t);
+        const mmsBadge = isMmsTicket(t)
+          ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">MMS</span>`
+          : ``;
+
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                ${mmsBadge}
+                <span class="mono font-bold text-xs text-indigo-700 select-all">TID: ${t.tid}</span>
+                <button onclick="quickCopyText('${t.tid}', 'TID')" class="px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold transition" title="Copy TID">📋</button>
+                <span class="px-1.5 py-0.5 rounded bg-${colorTone}-100 text-${colorTone}-800 mono font-bold text-[10px]">Sisa ${sisa}m</span>
+              </div>
+              <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${t.merchant}</p>
+              <p class="text-[11px] font-semibold text-emerald-700 truncate">${tags}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="markTicketPending('${t.ticketId}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-[11px] transition">
+                ⏸ Pending
+              </button>
+              <button onclick="markTicketDone('${t.ticketId}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                ✓ Done
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setStatusFilter(filterKey) {
+      currentFilter = filterKey;
+      document.querySelectorAll(".filter-tab").forEach(btn => {
+        btn.classList.remove("bg-slate-900", "text-white");
+        btn.classList.add("bg-slate-100", "text-slate-700");
+      });
+      const activeBtn = document.getElementById("btnFilter" + filterKey);
+      if (activeBtn) {
+        activeBtn.classList.remove("bg-slate-100", "text-slate-700");
+        activeBtn.classList.add("bg-slate-900", "text-white");
+      }
+      renderTicketCards();
+    }
+
+    function renderTicketCards() {
+      const grid = document.getElementById("ticketsGrid");
+      const filtered = getFilteredSlaTickets();
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-sm">Tidak ada tiket yang sesuai filter saat ini.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(t => {
+        const st = String(t.status || "").toUpperCase();
+        const deadlineMs = t.batasSlaISO ? new Date(t.batasSlaISO).getTime() : Date.now();
+        const diffMs = deadlineMs - Date.now();
+        const isOut = st === "ON PROGRESS" && diffMs < 0;
+        const tags = buildTagsForTicket(t);
+
+        let statusBadge = "";
+        if (st === "DONE") {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">✓ DONE</span>`;
+        } else if (st === "PENDING") {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-extrabold">⏸ PENDING</span>`;
+        } else if (isOut) {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-extrabold">⏱️ OUT SLA</span>`;
+        } else {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">⏳ ON PROGRESS</span>`;
+        }
+
+        const actionButtons = st === "DONE"
+          ? `<span class="text-xs font-bold text-emerald-700">Selesai: ${t.waktuSelesai || "-"}</span>`
+          : st === "PENDING"
+            ? `<div class="flex items-center gap-2">
+                <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">⏸ Kendala Pending</span>
+                <button onclick="markTicketDone('${t.ticketId}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
+              </div>`
+            : `<div class="flex items-center gap-2">
+                <button onclick="markTicketPending('${t.ticketId}')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">⏸ Pending</button>
+                <button onclick="markTicketDone('${t.ticketId}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
+              </div>`;
+
+        return `
+          <div class="card-soft p-5 flex flex-col justify-between space-y-4 ${st === 'PENDING' ? 'border-amber-300 bg-amber-50/20' : ''}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">${t.kategori || "CM"}</span>
+                  <span class="mono font-bold text-xs text-slate-800 select-all">${t.ticketId}</span>
+                  <button onclick="quickCopyText('${t.ticketId}', 'Ticket ID')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition" title="Copy Ticket ID">📋</button>
+                </div>
+                ${statusBadge}
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="mono font-extrabold text-sm text-indigo-700">TID: <span class="select-all">${t.tid}</span></span>
+                <button onclick="quickCopyText('${t.tid}', 'TID')" class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold transition flex items-center gap-1" title="Copy Nomor TID">
+                  <span>📋</span> Copy TID
+                </button>
+              </div>
+
+              <h3 class="font-extrabold text-base text-slate-900 mt-1 leading-snug select-all">${t.merchant}</h3>
+
+              <div class="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-700 select-all">
+                ${t.kendala || "-"}
+              </div>
+
+              <div class="mt-2.5 px-2.5 py-1.5 rounded-lg bg-emerald-50/70 border border-emerald-200/70 text-[11px] font-bold text-emerald-800 select-all">
+                Tags: ${tags}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 mt-3.5 text-xs">
+                <div>
+                  <span class="text-slate-400 block text-[11px]">Leader:</span>
+                  <span class="font-bold text-slate-800">${t.leader || "-"}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[11px]">Pelapor:</span>
+                  <span class="font-bold text-slate-800">${t.pelapor || "-"}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[11px]">Start SLA:</span>
+                  <span class="mono text-[11px] text-slate-700">${t.waktuTampil || "-"}</span>
+                </div>
+                <div>
+                  <span class="text-slate-400 block text-[11px]">Channel:</span>
+                  <span class="font-extrabold text-slate-800">${t.channel || "-"}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3.5 border-t border-slate-100 flex items-end justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">SISA WAKTU SLA</span>
+                <span data-sla-deadline="${t.batasSlaISO || ''}" data-sla-status="${st}" class="sla-live-timer mono font-extrabold text-base ${st === 'PENDING' ? 'text-amber-700' : isOut ? 'text-rose-600' : 'text-slate-900'}">
+                  ${st === 'PENDING' ? 'DI-PENDING' : st === 'DONE' ? 'SELESAI' : formatCountdown(diffMs)}
+                </span>
+              </div>
+              ${actionButtons}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // PEMBARUAN HANYA ANGKA DETIK SLA TANPA MERENDER ULANG KARTU (ANTI-MENTAL SAAT DIBLOK)
+    function updateLiveCountdownTextsOnly() {
+      document.querySelectorAll(".sla-live-timer").forEach(el => {
+        const st = el.getAttribute("data-sla-status");
+        if (st !== "ON PROGRESS") return;
+        const iso = el.getAttribute("data-sla-deadline");
+        if (!iso) return;
+        const deadlineMs = new Date(iso).getTime();
+        if (isNaN(deadlineMs)) return;
+        const diffMs = deadlineMs - Date.now();
+        el.textContent = formatCountdown(diffMs);
+        if (diffMs < 0) {
+          el.classList.remove("text-slate-900");
+          el.classList.add("text-rose-600");
+        }
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: INDEXEDDB MERi & BATCH EXCEL HARIAN
+    // =========================================================================
+    const DB_NAME = "EDCMeriLeaderDB";
+    const STORE_NAME = "tid_leaders";
+    let meriDb = null;
+
+    function initIndexedDB() {
+      return new Promise((resolve) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "tid" });
+          }
+        };
+        req.onsuccess = (e) => {
+          meriDb = e.target.result;
+          updateMeriCountUI();
+          resolve(meriDb);
+        };
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function updateMeriCountUI() {
+      if (!meriDb) return;
+      const tx = meriDb.transaction(STORE_NAME, "readonly");
+      const countReq = tx.objectStore(STORE_NAME).count();
+      countReq.onsuccess = () => {
+        const total = countReq.result || 0;
+        document.getElementById("dbTidCount").textContent = total.toLocaleString("id-ID") + " TID";
+        document.getElementById("meriDbSummary").textContent = total.toLocaleString("id-ID") + " TID";
+        const lastUpd = localStorage.getItem("edc_meri_last_update");
+        if (lastUpd) document.getElementById("meriLastUpdate").textContent = lastUpd;
+      };
+    }
+
+    function getLeaderFromMeri(tid) {
+      return new Promise((resolve) => {
+        const clean = String(tid || "").replace(/[^0-9]/g, "");
+        if (!meriDb || !clean) return resolve("");
+        const tx = meriDb.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(clean);
+        req.onsuccess = () => resolve(req.result ? req.result.leader : "");
+        req.onerror = () => resolve("");
+      });
+    }
+
+    function matchLeaderByArea(textInput) {
+      const upper = String(textInput || "").toUpperCase();
+      if (!upper) return "";
+      for (const rule of LEADER_FALLBACK_RULES) {
+        for (const kw of rule.keywords) {
+          if (upper.includes(kw)) return rule.leader;
+        }
+      }
+      return "";
+    }
+
+    async function handleMeriUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length || !meriDb) return;
+
+      const wrap = document.getElementById("meriProgressWrap");
+      const bar = document.getElementById("meriProgressBar");
+      const txt = document.getElementById("meriProgressText");
+      const pct = document.getElementById("meriProgressPct");
+      wrap.classList.remove("hidden");
+
+      let totalSaved = 0;
+      for (let fIdx = 0; fIdx < files.length; fIdx++) {
+        const file = files[fIdx];
+        txt.textContent = `Membaca (${fIdx + 1}/${files.length}): ${file.name}`;
+        const progress = Math.round(((fIdx + 0.5) / files.length) * 100);
+        bar.style.width = progress + "%";
+        pct.textContent = progress + "%";
+
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+        const batchMap = new Map();
+        rows.forEach(row => {
+          const keys = Object.keys(row);
+          const tidKey = keys.find(k => /^(tid|terminal\s*id)$/i.test(k.trim())) || keys.find(k => /tid/i.test(k));
+          const leaderKey = keys.find(k => /team\s*leader|leader|tl|pic/i.test(k));
+          if (tidKey && leaderKey) {
+            const cleanTid = String(row[tidKey]).replace(/[^0-9]/g, "");
+            const ldr = String(row[leaderKey]).trim();
+            if (cleanTid && ldr && ldr !== "-") {
+              batchMap.set(cleanTid, ldr);
+            }
+          }
+        });
+
+        await new Promise((resolve) => {
+          const tx = meriDb.transaction(STORE_NAME, "readwrite");
+          const store = tx.objectStore(STORE_NAME);
+          batchMap.forEach((leader, tid) => {
+            store.put({ tid, leader });
+            totalSaved++;
+          });
+          tx.oncomplete = resolve;
+          tx.onerror = resolve;
+        });
+      }
+
+      bar.style.width = "100%";
+      pct.textContent = "100%";
+      txt.textContent = `Selesai! ${totalSaved.toLocaleString("id-ID")} TID disimpan.`;
+      const nowStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      localStorage.setItem("edc_meri_last_update", nowStr);
+      updateMeriCountUI();
+      showToast(`Database MERi diperbarui (${totalSaved.toLocaleString("id-ID")} TID)!`);
+      event.target.value = "";
+    }
+
+    function clearMeriDatabase() {
+      if (!meriDb || !confirm("Hapus seluruh cache Database Leader MERi di browser ini?")) return;
+      const tx = meriDb.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => {
+        localStorage.removeItem("edc_meri_last_update");
+        document.getElementById("meriLastUpdate").textContent = "-";
+        updateMeriCountUI();
+        showToast("Database MERi berhasil di-reset.", "🗑️");
+      };
+    }
+
+    function normalizeKategoriClient(raw) {
+      const k = String(raw || "").trim().toUpperCase();
+      if (!k) return "";
+      if (k === "CM" || k.includes("CORRECTIVE")) return "CM";
+      if (k === "SM" || k.includes("SUPPORT")) return "SM";
+      return "";
+    }
+
+    function normalizeStatusClient(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      if (s === "DONE" || s === "SELESAI") return "DONE";
+      if (s.includes("PENDING")) return "PENDING";
+      return "ON PROGRESS";
+    }
+
+    async function handleDailyExcelUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      parsedBatchTickets = [];
+      let countOnProg = 0, countPending = 0, countDone = 0, countMeri = 0, countKota = 0;
+
+      for (const file of files) {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: false });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { raw: false, defval: "" });
+
+        for (const row of rows) {
+          const keys = Object.keys(row);
+          const findVal = (regexList) => {
+            for (const rx of regexList) {
+              const foundKey = keys.find(k => rx.test(k.trim()));
+              if (foundKey && String(row[foundKey]).trim() !== "") return String(row[foundKey]).trim();
+            }
+            return "";
+          };
+
+          const ticketId = findVal([/^tike[tc]\s*id$/i, /^no\.?\s*tiket$/i, /^id\s*tiket$/i, /tike[tc]\s*id/i]);
+          const rawKat = findVal([/^kategori$/i, /^category$/i, /^jenis$/i, /^type$/i, /cm\/sm/i]);
+          const kategori = normalizeKategoriClient(rawKat);
+          const tid = findVal([/^tid$/i, /^terminal\s*id$/i, /\btid\b/i]).replace(/[^0-9]/g, "");
+          const merchant = findVal([/^nama\s*merchant$/i, /^merchant$/i, /merchant/i]);
+          const kendala = findVal([/^tag$/i, /^kendala$/i, /^problem$/i, /^issue$/i, /^keluhan$/i, /^keterangan$/i]);
+          const startSla = findVal([/^start\s*sla$/i, /^created\s*date$/i, /^waktu\s*input$/i, /^open\s*date/i]);
+          const finishDate = findVal([/^finish\s*date$/i, /^waktu\s*selesai$/i, /^closed/i, /^done\s*date/i]);
+          const rawStatus = findVal([/^status$/i, /^status\s*tiket$/i]);
+          const channel = findVal([/^channel$/i, /^sumber$/i, /^source$/i]);
+          const kota = findVal([/^kabupaten\s*\/?\s*kota$/i, /^kota$/i, /^city$/i, /^kanwil$/i, /^wilayah$/i, /^ro$/i, /^pelapor$/i]);
+          const kanwil = findVal([/^kanwil$/i, /^provinsi$/i]);
+          let leaderExcel = findVal([/^team\s*leader$/i, /^leader$/i, /^tl$/i]);
+
+          if (!ticketId) {
+            if (tid && channel) {
+              parsedBatchTickets.push({
+                ticketId: "",
+                kategori: "",
+                status: "ON PROGRESS",
+                channel,
+                tid,
+                merchant: merchant || "-",
+                kendala: kendala || "-",
+                startSla: "",
+                finishDate: "",
+                leader: "-",
+                pelapor: kota || kanwil || "-",
+                sourceMatch: "Channel Sync"
+              });
+            }
+            continue;
+          }
+
+          if (!kategori) continue;
+
+          const status = normalizeStatusClient(rawStatus);
+          if (status === "DONE") countDone++;
+          else if (status === "PENDING") countPending++;
+          else countOnProg++;
+
+          let finalLeader = "";
+          let sourceMatch = "Excel";
+
+          const meriLeader = await getLeaderFromMeri(tid);
+          if (meriLeader) {
+            finalLeader = meriLeader;
+            sourceMatch = "MERi (TID)";
+            countMeri++;
+          } else {
+            const areaLeader = matchLeaderByArea(`${kota} ${kanwil} ${merchant}`);
+            if (areaLeader) {
+              finalLeader = areaLeader;
+              sourceMatch = "Kota/RO";
+              countKota++;
+            } else if (leaderExcel) {
+              finalLeader = leaderExcel;
+              sourceMatch = "Excel";
+            } else {
+              finalLeader = "-";
+              sourceMatch = "Belum Terpetakan";
+            }
+          }
+
+          parsedBatchTickets.push({
+            ticketId,
+            kategori,
+            status,
+            channel,
+            tid: tid || "-",
+            merchant: merchant || "-",
+            kendala: kendala || "-",
+            startSla,
+            finishDate,
+            leader: finalLeader,
+            pelapor: kota || kanwil || "-",
+            sourceMatch
+          });
+        }
+      }
+
+      document.getElementById("statTotalRows").textContent = parsedBatchTickets.length;
+      document.getElementById("statOnProgress").textContent = countOnProg;
+      document.getElementById("statPending").textContent = countPending;
+      document.getElementById("statDone").textContent = countDone;
+      document.getElementById("statMatchedMeri").textContent = countMeri;
+      document.getElementById("statMatchedKota").textContent = countKota;
+
+      document.getElementById("batchFileLabel").textContent = `${files.length} File (${parsedBatchTickets.length} baris valid)`;
+      document.getElementById("batchSummaryBar").classList.remove("hidden");
+      document.getElementById("batchActionRow").classList.remove("hidden");
+      document.getElementById("batchPreviewCard").classList.remove("hidden");
+      document.getElementById("previewCountBadge").textContent = `${parsedBatchTickets.length} baris`;
+
+      renderBatchPreviewTable();
+      event.target.value = "";
+    }
+
+    function renderBatchPreviewTable() {
+      const tbody = document.getElementById("batchPreviewBody");
+      if (!parsedBatchTickets.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">Tidak ada baris CM/SM atau Channel valid ditemukan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = parsedBatchTickets.slice(0, 250).map(t => {
+        const stBadge = t.status === "DONE"
+          ? `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">DONE</span>`
+          : t.status === "PENDING"
+            ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold border border-amber-200">PENDING</span>`
+            : `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold border border-indigo-200">ON PROGRESS</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 mono font-bold text-slate-800">${t.ticketId || '<span class="text-slate-400 italic">(Update Channel)</span>'}</td>
+            <td class="py-2 px-3 font-bold">${t.kategori || "-"}</td>
+            <td class="py-2 px-3">${stBadge}</td>
+            <td class="py-2 px-3 mono font-bold text-indigo-700">${t.tid}</td>
+            <td class="py-2 px-3 truncate max-w-[170px]" title="${t.merchant}">${t.merchant}</td>
+            <td class="py-2 px-3 truncate max-w-[160px] text-slate-600" title="${t.kendala}">${t.kendala}</td>
+            <td class="py-2 px-3 mono text-[11px] text-slate-600">${t.startSla || "-"}</td>
+            <td class="py-2 px-3 font-bold text-emerald-700">${t.leader}</td>
+            <td class="py-2 px-3 text-[11px] text-slate-500">${t.sourceMatch}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function resetBatchPreview() {
+      parsedBatchTickets = [];
+      document.getElementById("batchSummaryBar").classList.add("hidden");
+      document.getElementById("batchActionRow").classList.add("hidden");
+      document.getElementById("batchPreviewCard").classList.add("hidden");
+    }
+
+    async function pushBatchToSheet() {
+      if (!parsedBatchTickets.length) return;
+      const btn = document.getElementById("btnPushBatch");
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+
+      const CHUNK_SIZE = 100;
+      let totalInserted = 0, totalUpdated = 0, totalSkipped = 0;
+
+      try {
+        for (let i = 0; i < parsedBatchTickets.length; i += CHUNK_SIZE) {
+          const chunk = parsedBatchTickets.slice(i, i + CHUNK_SIZE);
+          const endIdx = Math.min(i + CHUNK_SIZE, parsedBatchTickets.length);
+          btn.innerHTML = `<span>⏳</span> Mengirim ${i + 1}–${endIdx} dari ${parsedBatchTickets.length} baris...`;
+
+          const json = await postToAppsScript({ action: "BATCH_IMPORT", tickets: chunk });
+          if (json.status === "success") {
+            totalInserted += (json.inserted || 0);
+            totalUpdated += (json.updatedStatus || 0);
+            totalSkipped += (json.skipped || 0);
+          } else {
+            throw new Error(json.message || "Error server Apps Script");
+          }
+        }
+
+        updateConnBadge(true);
+        showToast(`Sukses 100%! Masuk: ${totalInserted}, Update: ${totalUpdated}, Skip: ${totalSkipped}`);
+        await syncAllDataFromSheet(false);
+      } catch (err) {
+        updateConnBadge(false);
+        showToast("Gagal: " + err.message, "❌");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+      }
+    }
+
+    // =========================================================================
+    // TAB 3: REPORT DONE (KHUSUS WHATSAPP + TEMPLATE THERMAL / KUNJUNGAN)
+    // =========================================================================
+    function isWhatsAppChannel(ch) {
+      const c = String(ch || "").trim().toLowerCase();
+      return c === "whatsapp" || c === "wa" || c.includes("whatsapp");
+    }
+
+    function isThermalIssue(kendala) {
+      const k = String(kendala || "").toUpperCase();
+      return k.includes("THERMAL") || k.includes("PAPER") || k.includes("ROLL");
+    }
+
+    function getSalamWaktuWIB() {
+      const jamStr = new Date().toLocaleTimeString("en-GB", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        hour12: false
+      });
+      const jam = parseInt(jamStr, 10);
+      if (jam >= 0 && jam <= 10) return "pagi";
+      if (jam >= 11 && jam <= 14) return "siang";
+      if (jam >= 15 && jam <= 17) return "sore";
+      return "malam";
+    }
+
+    function buildWaReportMessage(ticket) {
+      const salam = getSalamWaktuWIB();
+      const tid = String(ticket.tid || "-").trim();
+      if (isThermalIssue(ticket.kendala)) {
+        return `Selamat ${salam} pak/bu, terkait supply thermal dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan supply thermalnya. Terima kasih 🙏🏻`;
+      }
+      return `Selamat ${salam} pak/bu, terkait kendala dengan tid ${tid} tersebut sudah kami tindaklanjuti. Berikut laporan kunjungannya. Terima kasih 🙏🏻`;
+    }
+
+    function renderReportDoneTable() {
+      const tbody = document.getElementById("reportDoneTableBody");
+      const q = document.getElementById("searchDoneInput").value.toLowerCase().trim();
+      const filterRep = document.getElementById("filterReportStatus").value;
+
+      const filtered = doneWaTicketsCache.filter(t => {
+        if (filterRep === "BELUM" && t.reportStatus === "Done Report") return false;
+        if (filterRep === "DONE_REPORT" && t.reportStatus !== "Done Report") return false;
+        if (q) {
+          const blob = `${t.tid} ${t.ticketId} ${t.merchant} ${t.kendala} ${t.leader}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Tidak ada tiket DONE channel WhatsApp yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const isReported = t.reportStatus === "Done Report";
+        const thermal = isThermalIssue(t.kendala);
+        const jenisBadge = thermal
+          ? `<span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold">🧾 Supply Thermal</span>`
+          : `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">🛠️ Kunjungan</span>`;
+
+        const repBadge = isReported
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px]">✓ Done Report</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px]">Belum Report</span>`;
+
+        const btnClass = isReported
+          ? "bg-slate-700 hover:bg-slate-800 text-white"
+          : "bg-emerald-600 hover:bg-emerald-700 text-white";
+        const btnLabel = isReported ? "📋 Copy Ulang" : "📋 Copy Report";
+
+        return `
+          <tr class="hover:bg-slate-50 ${isReported ? 'bg-emerald-50/20' : ''}">
+            <td class="py-2.5 px-3 mono font-bold text-indigo-700">${t.tid}</td>
+            <td class="py-2.5 px-3 mono text-slate-700">${t.ticketId}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${t.merchant}</td>
+            <td class="py-2.5 px-3">
+              <div class="text-slate-700 font-medium truncate max-w-[200px]" title="${t.kendala || '-'}">${t.kendala || "-"}</div>
+              <div class="mt-0.5">${jenisBadge}</div>
+            </td>
+            <td class="py-2.5 px-3 font-bold text-emerald-700">${t.leader}</td>
+            <td class="py-2.5 px-3">${repBadge}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button onclick="copyReportTemplateAndMark('${t.ticketId}')" class="px-3 py-1.5 rounded-lg ${btnClass} font-bold text-[11px] shadow-sm transition">
+                ${btnLabel}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function copyReportTemplateAndMark(ticketId) {
+      const ticket = doneWaTicketsCache.find(t => String(t.ticketId) === String(ticketId));
+      if (!ticket) return;
+
+      const message = buildWaReportMessage(ticket);
+      await navigator.clipboard.writeText(message);
+      showToast(`Teks report disalin: "${message}"`);
+
+      doneWaTicketsCache.forEach(t => {
+        if (String(t.tid) === String(ticket.tid)) t.reportStatus = "Done Report";
+      });
+      allTickets.forEach(t => {
+        if (String(t.tid) === String(ticket.tid)) t.reportStatus = "Done Report";
+      });
+
+      const unreportedWaCount = doneWaTicketsCache.filter(r => r.reportStatus !== "Done Report").length;
+      document.getElementById("navBadgeReport").textContent = unreportedWaCount;
+      renderReportDoneTable();
+
+      postToAppsScript({ action: "MARK_REPORTED", tid: String(ticket.tid) }).catch(() => {});
+    }
+
+    // =========================================================================
+    // TAB 4: INPUT MANUAL WA
+    // =========================================================================
+    async function parseWaMessage() {
+      const raw = document.getElementById("rawWaInput").value;
+      if (!raw.trim()) return;
+
+      const tidMatch = raw.match(/TID\s*[:\-]\s*(\d+)/i);
+      const merchantMatch = raw.match(/MERCHANT\s*[:\-]\s*(.+)/i);
+      const kendalaMatch = raw.match(/KENDALA\s*[:\-]\s*(.+)/i);
+      const kotaMatch = raw.match(/KOTA\s*[:\-]\s*(.+)/i);
+      const isSM = /\bSM\b|SUPPORT/i.test(raw);
+
+      document.getElementById("fKategori").value = isSM ? "SM" : "CM";
+      if (tidMatch) document.getElementById("fTid").value = tidMatch[1].trim();
+      if (merchantMatch) document.getElementById("fMerchant").value = merchantMatch[1].trim();
+      if (kendalaMatch) document.getElementById("fKendala").value = kendalaMatch[1].trim();
+      if (kotaMatch) document.getElementById("fPelapor").value = kotaMatch[1].trim();
+
+      await autoFillLeaderFromTidOrKota();
+    }
+
+    async function autoFillLeaderFromTidOrKota() {
+      const tid = document.getElementById("fTid").value;
+      const kota = document.getElementById("fPelapor").value;
+      const meriLdr = await getLeaderFromMeri(tid);
+      if (meriLdr) {
+        document.getElementById("fLeader").value = meriLdr;
+        return;
+      }
+      const areaLdr = matchLeaderByArea(kota);
+      if (areaLdr) document.getElementById("fLeader").value = areaLdr;
+    }
+
+    async function submitManualTicket() {
+      const payload = {
+        kategori: document.getElementById("fKategori").value,
+        tid: document.getElementById("fTid").value.trim(),
+        merchant: document.getElementById("fMerchant").value.trim(),
+        kendala: document.getElementById("fKendala").value.trim(),
+        leader: document.getElementById("fLeader").value.trim(),
+        pelapor: document.getElementById("fPelapor").value.trim()
+      };
+      if (!payload.tid) return showToast("TID wajib diisi!", "⚠️");
+
+      const btn = document.getElementById("btnSubmitManual");
+      btn.disabled = true;
+      try {
+        const json = await postToAppsScript(payload);
+        if (json.status === "success") {
+          showToast(`Tiket WA ${json.ticketId} berhasil disimpan!`);
+          document.getElementById("rawWaInput").value = "";
+          await syncAllDataFromSheet(false);
+        } else {
+          showToast("Gagal: " + json.message, "❌");
+        }
+      } catch (e) {
+        showToast("Gagal: " + e.message, "❌");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // SETTINGS MODAL, TOAST, CLOCK & INIT
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById("webhookUrlInput").value = webhookUrl;
+      document.getElementById("apiTestResult").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    async function testWebhookConnection() {
+      const val = document.getElementById("webhookUrlInput").value.trim();
+      const box = document.getElementById("apiTestResult");
+      if (!val) return;
+      box.classList.remove("hidden", "bg-emerald-50", "text-emerald-800", "bg-rose-50", "text-rose-800");
+      box.classList.add("bg-slate-100", "text-slate-700");
+      box.textContent = "⏳ Menguji koneksi ke Google Apps Script...";
+
+      try {
+        const res = await fetch(val, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ test_ping: true })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          box.classList.remove("bg-slate-100", "text-slate-700");
+          box.classList.add("bg-emerald-50", "text-emerald-800");
+          box.textContent = "✅ Koneksi Berhasil! Silakan klik Simpan URL.";
+        } else {
+          throw new Error(json.message || "Gagal");
+        }
+      } catch (e) {
+        box.classList.remove("bg-slate-100", "text-slate-700");
+        box.classList.add("bg-rose-50", "text-rose-800");
+        box.textContent = "❌ Gagal terhubung. Pastikan URL berakhiran /exec dan akses deployment = Anyone.";
+      }
+    }
+
+    function saveWebhookUrl() {
+      const val = document.getElementById("webhookUrlInput").value.trim();
+      if (val) {
+        webhookUrl = val;
+        localStorage.setItem("edc_sla_webhook_url", val);
+        updateConnBadge(true);
+        showToast("URL Apps Script disimpan!");
+        closeSettingsModal();
+        syncAllDataFromSheet(true);
+      }
+    }
+
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      document.getElementById("toastIcon").textContent = icon;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      setTimeout(() => toast.classList.add("translate-y-20", "opacity-0"), 3600);
+    }
+
+    function renderRefKotaTable() {
+      const tbody = document.getElementById("refKotaTableBody");
+      tbody.innerHTML = LEADER_FALLBACK_RULES.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-1.5 px-2.5 font-semibold text-slate-600">${r.ro}</td>
+          <td class="py-1.5 px-2.5 font-bold text-indigo-700">${r.leader}</td>
+          <td class="py-1.5 px-2.5 text-slate-600">${r.area}</td>
+        </tr>
+      `).join("");
+    }
+
+    function tickTimers() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent = now.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour12: false }) + " WIB";
+
+      refreshSecondsLeft--;
+      if (refreshSecondsLeft <= 0) {
+        refreshSecondsLeft = 180;
+        syncAllDataFromSheet(false);
+      }
+      document.getElementById("refreshCountdown").textContent = refreshSecondsLeft + "s";
+
+      // Hanya perbarui teks detik SLA agar blok/seleksi teks tidak pernah mental
+      updateLiveCountdownTextsOnly();
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      renderRefKotaTable();
+      await initIndexedDB();
+      await syncAllDataFromSheet(false);
+      setInterval(tickTimers, 1000);
+    });
+  </script>
 </body>
 </html>
