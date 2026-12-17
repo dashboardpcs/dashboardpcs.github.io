@@ -102,25 +102,6 @@
     <!-- ===================================================================== -->
     <section id="viewSla" class="space-y-5">
 
-      <!-- SIREN / ALERT BANNER (MUNJUK JIKA >= 3 TIKET < 30M BELUM DI-REMIND) -->
-      <div id="urgentSirenBanner" class="hidden rounded-2xl bg-rose-600 text-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3 urgent-pulse">
-        <div class="flex items-center gap-3">
-          <span class="text-2xl">🚨</span>
-          <div>
-            <h3 class="font-extrabold text-sm">PERINGATAN KRITIS: <span id="unreminded30Count" class="mono">0</span> Tiket (&lt; 30 Menit) Belum Di-Remind!</h3>
-            <p class="text-xs text-rose-100">Sirine otomatis aktif berulang. Segera copy reminder atau ubah status ke Pending/Done.</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="copyReminderQueue('30')" class="px-4 py-2 rounded-xl bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-xs shadow-sm transition">
-            📋 Copy Semua Sekarang
-          </button>
-          <button onclick="stopSirenTemporarily()" class="px-3 py-2 rounded-xl bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs transition">
-            🔇 Mute Sementara
-          </button>
-        </div>
-      </div>
-
       <!-- 5 Summary Metric Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div onclick="setStatusFilter('ALL')" class="card-soft p-4 cursor-pointer hover:border-indigo-400 transition">
@@ -142,6 +123,33 @@
         <div onclick="setStatusFilter('DONE')" class="card-soft p-4 cursor-pointer hover:border-emerald-400 transition border-l-4 border-l-emerald-500">
           <span class="text-[11px] font-bold uppercase text-emerald-700">✓ Done</span>
           <div id="metricDone" class="text-2xl font-extrabold mono text-emerald-700 mt-1">0</div>
+        </div>
+      </div>
+
+            <!-- FIRE ALARM / ALERT BANNER (MUNCUL DI ATAS ANTREAN 60m & 30m JIKA >= 3 TIKET BELUM DI-REMIND) -->
+      <div id="urgentSirenBanner" class="hidden rounded-2xl bg-gradient-to-r from-red-700 via-rose-600 to-red-700 text-white p-6 shadow-2xl border-4 border-yellow-300 urgent-pulse flex flex-col items-center text-center gap-3">
+        <div class="flex items-center justify-center w-20 h-20 rounded-full bg-yellow-300 text-red-700 shadow-xl ring-4 ring-white/40 animate-bounce">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-12 h-12">
+            <path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clip-rule="evenodd" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-xl sm:text-2xl tracking-wide uppercase">PERINGATAN! <span id="urgentAlertTitleText">ANTREAN REMINDER KRITIS</span></h3>
+          <p id="urgentAlertDetailText" class="text-sm sm:text-base font-semibold text-yellow-100 mt-1">
+            Terdapat <span id="unreminded60Count" class="mono font-extrabold text-yellow-300">0</span> tiket (&lt; 60m) dan <span id="unreminded30Count" class="mono font-extrabold text-yellow-300">0</span> tiket (&lt; 30m) yang belum di-remind!
+          </p>
+          <p class="text-xs text-rose-100 mt-1">Alarm klakson kapal laut aktif otomatis setiap 3.8 detik sampai Anda menekan tombol <b>Done Reminder</b> di antrean.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+          <button onclick="copyReminderQueue('60')" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 hover:bg-amber-300 font-extrabold text-xs shadow-md transition">
+            📋 Copy Antrean &lt; 60m
+          </button>
+          <button onclick="copyReminderQueue('30')" class="px-4 py-2 rounded-xl bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-xs shadow-md transition">
+            📋 Copy Antrean &lt; 30m
+          </button>
+          <button onclick="stopSirenTemporarily()" class="px-3.5 py-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white font-bold text-xs transition">
+            🔇 Mute Sementara (5m)
+          </button>
         </div>
       </div>
 
@@ -740,18 +748,34 @@
       if (!soundAlarmEnabled || Date.now() < sirenMutedUntil) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(680, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(1120, ctx.currentTime + 0.3);
-        osc.frequency.linearRampToValueAtTime(680, ctx.currentTime + 0.6);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.65);
+        const now = ctx.currentTime;
+        const duration = 2.6;
+
+        // Klakson kapal laut (low bass foghorn chord + slight detune & lowpass filter)
+        const freqs = [65.41, 82.41, 98.0, 130.81]; // Deep C2 chord
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.001, now);
+        masterGain.gain.exponentialRampToValueAtTime(0.65, now + 0.18);
+        masterGain.gain.setValueAtTime(0.65, now + duration - 0.5);
+        masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        filter.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          osc.type = idx % 2 === 0 ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(f, now);
+          osc.detune.setValueAtTime((idx - 1.5) * 6, now); // chorus lebar ala klakson kapal
+          osc.connect(filter);
+          osc.start(now);
+          osc.stop(now + duration + 0.1);
+        });
       } catch (e) {}
     }
 
@@ -762,24 +786,44 @@
 
     function checkUrgentSirenLoop() {
       const activeTickets = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
+      const unreminded60 = activeTickets.filter(t => {
+        const m = getRemainingMinutes(t);
+        return m > 30 && m <= 60 && !isReminded(t, "60");
+      });
       const unreminded30 = activeTickets.filter(t => {
         const m = getRemainingMinutes(t);
         return m > 0 && m <= 30 && !isReminded(t, "30");
       });
 
       const banner = document.getElementById("urgentSirenBanner");
-      const countEl = document.getElementById("unreminded30Count");
-      countEl.textContent = unreminded30.length;
+      const count60El = document.getElementById("unreminded60Count");
+      const count30El = document.getElementById("unreminded30Count");
+      const titleEl = document.getElementById("urgentAlertTitleText");
 
-      if (unreminded30.length >= 3) {
+      if (count60El) count60El.textContent = unreminded60.length;
+      if (count30El) count30El.textContent = unreminded30.length;
+
+      const trigger60 = unreminded60.length >= 3;
+      const trigger30 = unreminded30.length >= 3;
+
+      if (trigger60 || trigger30) {
         banner.classList.remove("hidden");
+        if (titleEl) {
+          if (trigger60 && trigger30) {
+            titleEl.textContent = "ANTREAN 60 MENIT & 30 MENIT (>= 3 TIKET BELUM DI-REMIND)!";
+          } else if (trigger30) {
+            titleEl.textContent = "ANTREAN KRITIS 30 MENIT (>= 3 TIKET BELUM DI-REMIND)!";
+          } else {
+            titleEl.textContent = "ANTREAN 60 MENIT (>= 3 TIKET BELUM DI-REMIND)!";
+          }
+        }
         if (!sirenIntervalId) {
           playUrgentSirenSound();
           sirenIntervalId = setInterval(() => {
             if (soundAlarmEnabled && Date.now() >= sirenMutedUntil) {
               playUrgentSirenSound();
             }
-          }, 4000);
+          }, 3800);
         }
       } else {
         banner.classList.add("hidden");
@@ -898,19 +942,7 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
       const finalText = buildReminderMessage(inRange, stage);
       await navigator.clipboard.writeText(finalText);
 
-      const tag = stage === "30" ? "REMIND_30" : "REMIND_60";
-      inRange.forEach(t => {
-        const existing = String(t.reminderStatus || "");
-        if (!existing.includes(tag)) {
-          t.reminderStatus = existing ? `${existing},${tag}` : tag;
-        }
-      });
-
-      updateSlaDashboardUI();
-      showToast(`Teks reminder (< ${stage}m) disalin untuk ${inRange.length} tiket!`);
-
-      const ticketIds = inRange.map(t => t.ticketId);
-      postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds }).catch(() => {});
+      showToast(`Teks reminder (< ${stage}m) disalin untuk ${inRange.length} tiket! Klik "Done Reminder" untuk menghapus dari antrean.`);
     }
 
     // COPY SATUAN PER KENDALA / PER TIKET
@@ -923,16 +955,7 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
       const finalText = buildReminderMessage([ticket], effectiveStage);
 
       await navigator.clipboard.writeText(finalText);
-
-      const tag = effectiveStage === "30" ? "REMIND_30" : "REMIND_60";
-      const existing = String(ticket.reminderStatus || "");
-      if (!existing.includes(tag)) {
-        ticket.reminderStatus = existing ? `${existing},${tag}` : tag;
-      }
-
-      updateSlaDashboardUI();
-      showToast(`Reminder satuan TID ${ticket.tid} disalin!`, "📋");
-      postToAppsScript({ action: "MARK_REMINDED", stage: effectiveStage, ticketIds: [ticket.ticketId] }).catch(() => {});
+      showToast(`Reminder satuan TID ${ticket.tid} disalin! Klik "Done Reminder" jika sudah selesai remind.`, "📋");
     }
 
     function getFilteredSlaTickets() {
