@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mentor Helpdesk — v5.1</title>
+  <title>Mentor Helpdesk — v5.2</title>
   <link rel="icon" type="image/png" href="./logo.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -25,10 +25,10 @@
     .accent-border-emerald { border-top: 4px solid #10B981; }
     .accent-border-amber { border-top: 4px solid #F59E0B; }
     @keyframes pulseUrgent {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.25); }
-      50% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.3); }
+      50% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
     }
-    .urgent-pulse { animation: pulseUrgent 2s infinite; }
+    .urgent-pulse { animation: pulseUrgent 1.5s infinite; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #F1F5F9; }
     ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 99px; }
@@ -45,9 +45,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Mentor Helpdesk</h1>
-            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">v5.1</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">v5.2</span>
           </div>
-          <p class="text-[11px] text-slate-500 font-medium">Monitoring SLA Live • Reminder Auto-Tags • Batch Excel & MERi • Report Done WA</p>
+          <p class="text-[11px] text-slate-500 font-medium">Monitoring SLA Live • Reminder Auto-Tags • Sirine Kritis • Batch Excel & MERi • Report Done WA</p>
         </div>
       </div>
 
@@ -102,6 +102,25 @@
     <!-- ===================================================================== -->
     <section id="viewSla" class="space-y-5">
 
+      <!-- SIREN / ALERT BANNER (MUNJUK JIKA >= 3 TIKET < 30M BELUM DI-REMIND) -->
+      <div id="urgentSirenBanner" class="hidden rounded-2xl bg-rose-600 text-white p-4 shadow-lg flex flex-wrap items-center justify-between gap-3 urgent-pulse">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🚨</span>
+          <div>
+            <h3 class="font-extrabold text-sm">PERINGATAN KRITIS: <span id="unreminded30Count" class="mono">0</span> Tiket (&lt; 30 Menit) Belum Di-Remind!</h3>
+            <p class="text-xs text-rose-100">Sirine otomatis aktif berulang. Segera copy reminder atau ubah status ke Pending/Done.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyReminderQueue('30')" class="px-4 py-2 rounded-xl bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-xs shadow-sm transition">
+            📋 Copy Semua Sekarang
+          </button>
+          <button onclick="stopSirenTemporarily()" class="px-3 py-2 rounded-xl bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs transition">
+            🔇 Mute Sementara
+          </button>
+        </div>
+      </div>
+
       <!-- 5 Summary Metric Cards -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div onclick="setStatusFilter('ALL')" class="card-soft p-4 cursor-pointer hover:border-indigo-400 transition">
@@ -113,7 +132,7 @@
           <div id="metricOutSla" class="text-2xl font-extrabold mono text-rose-600 mt-1">0</div>
         </div>
         <div onclick="setStatusFilter('UNDER_30')" class="card-soft p-4 cursor-pointer hover:border-amber-500 transition border-l-4 border-l-amber-500">
-          <span class="text-[11px] font-bold uppercase text-amber-700">Kritis (< 30 Menit)</span>
+          <span class="text-[11px] font-bold uppercase text-amber-700">Kritis (&lt; 30 Menit)</span>
           <div id="metricUnder30" class="text-2xl font-extrabold mono text-amber-700 mt-1">0</div>
         </div>
         <div onclick="setStatusFilter('PENDING')" class="card-soft p-4 cursor-pointer hover:border-orange-400 transition border-l-4 border-l-orange-400">
@@ -133,20 +152,15 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <span>⚠️</span> Antrean Reminder < 60 Menit (<span id="countRem60" class="mono text-amber-700">0</span>)
+                <span>⚠️</span> Antrean Reminder &lt; 60 Menit (<span id="countRem60" class="mono text-amber-700">0</span>)
               </h2>
-              <p class="text-[11px] text-slate-500">Sisa waktu 31–60 menit. Tiket Pending/Done otomatis hilang.</p>
+              <p class="text-[11px] text-slate-500">Sisa waktu 31–60 menit. Format MMS otomatis terdeteksi.</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="copyReminderQueue('60', 'REG')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-                📋 Copy Reguler
-              </button>
-              <button onclick="copyReminderQueue('60', 'MMS')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                ⭐ Copy MMS
-              </button>
-            </div>
+            <button onclick="copyReminderQueue('60')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+              📋 Copy Semua (&lt; 60m)
+            </button>
           </div>
-          <div id="queue60List" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+          <div id="queue60List" class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
             <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket aktif dalam rentang 31–60 menit.</div>
           </div>
         </div>
@@ -156,20 +170,15 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="text-sm font-extrabold text-rose-700 flex items-center gap-2">
-                <span>🚨</span> Antrean Kritis < 30 Menit (<span id="countRem30" class="mono">0</span>)
+                <span>🚨</span> Antrean Kritis &lt; 30 Menit (<span id="countRem30" class="mono">0</span>)
               </h2>
-              <p class="text-[11px] text-slate-500">Sisa waktu 1–30 menit (otomatis menyertakan pesan urgent ASAP).</p>
+              <p class="text-[11px] text-slate-500">Sisa waktu 1–30 menit. Otomatis MMS &amp; menyertakan pesan ASAP.</p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="copyReminderQueue('30', 'REG')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
-                📋 Copy Reguler
-              </button>
-              <button onclick="copyReminderQueue('30', 'MMS')" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition">
-                ⭐ Copy MMS
-              </button>
-            </div>
+            <button onclick="copyReminderQueue('30')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+              📋 Copy Semua (&lt; 30m)
+            </button>
           </div>
-          <div id="queue30List" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+          <div id="queue30List" class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
             <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket kritis di bawah 30 menit.</div>
           </div>
         </div>
@@ -180,8 +189,8 @@
         <div class="flex flex-wrap items-center gap-1.5">
           <button onclick="setStatusFilter('ALL')" id="btnFilterALL" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua Aktif</button>
           <button onclick="setStatusFilter('OUT_SLA')" id="btnFilterOUT_SLA" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Out SLA</button>
-          <button onclick="setStatusFilter('UNDER_30')" id="btnFilterUNDER_30" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">< 30 Menit</button>
-          <button onclick="setStatusFilter('UNDER_60')" id="btnFilterUNDER_60" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">< 60 Menit</button>
+          <button onclick="setStatusFilter('UNDER_30')" id="btnFilterUNDER_30" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">&lt; 30 Menit</button>
+          <button onclick="setStatusFilter('UNDER_60')" id="btnFilterUNDER_60" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">&lt; 60 Menit</button>
           <button onclick="setStatusFilter('PENDING')" id="btnFilterPENDING" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">⏸ Pending</button>
           <button onclick="setStatusFilter('DONE')" id="btnFilterDONE" class="filter-tab px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">✓ Done</button>
         </div>
@@ -364,7 +373,7 @@
               Daftar Tiket DONE (Khusus Channel WhatsApp)
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              Otomatis menyusun kalimat report <b>Supply Thermal</b> atau <b>Laporan Kunjungan</b> sesuai kendala & jam WIB saat ini. Tiket tetap tampil dan dapat di-copy ulang kapan saja.
+              Otomatis menyusun kalimat report <b>Supply Thermal</b> atau <b>Laporan Kunjungan</b> sesuai kendala &amp; jam WIB saat ini. Tiket tetap tampil dan dapat di-copy ulang kapan saja.
             </p>
           </div>
           <button onclick="syncAllDataFromSheet(true)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1.5">
@@ -391,7 +400,7 @@
                 <th class="py-2.5 px-3">TID</th>
                 <th class="py-2.5 px-3">Ticket ID</th>
                 <th class="py-2.5 px-3">Merchant</th>
-                <th class="py-2.5 px-3">Kendala & Jenis Report</th>
+                <th class="py-2.5 px-3">Kendala &amp; Jenis Report</th>
                 <th class="py-2.5 px-3">Team Leader</th>
                 <th class="py-2.5 px-3">Status Report</th>
                 <th class="py-2.5 px-3 text-right">Aksi</th>
@@ -422,7 +431,7 @@
 
       <div class="card-soft accent-border-emerald p-5 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-slate-900">Hasil Ekstraksi & Kirim</h2>
+          <h2 class="text-sm font-bold text-slate-900">Hasil Ekstraksi &amp; Kirim</h2>
           <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Channel: WhatsApp</span>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -503,7 +512,8 @@
     let currentFilter = "ALL";
     let soundAlarmEnabled = true;
     let refreshSecondsLeft = 180;
-    let lastAlarmed30Ids = new Set();
+    let sirenMutedUntil = 0;
+    let sirenIntervalId = null;
 
     // 23 TEAM LEADER LENGKAP UNTUK MAPPING WILAYAH
     const LEADER_FALLBACK_RULES = [
@@ -559,9 +569,6 @@
       { leader: "Bayu Aditama", leaderTag: "@Bayu", adminTags: ["@Cyntia", "@Vicky"], bmTag: "@Cepi", keywords: ["BAYU", "MEDAN", "ACEH", "SIANTAR", "SUMUT"] }
     ];
 
-    // =========================================================================
-    // COPY TEXT HELPER (1-KLIK COPY TID / TICKET ID)
-    // =========================================================================
     async function quickCopyText(val, label) {
       const clean = String(val || "").trim();
       if (!clean || clean === "-") return;
@@ -573,22 +580,9 @@
       }
     }
 
-    // =========================================================================
-    // TAB SWITCHER
-    // =========================================================================
     function switchMainTab(tabName) {
-      const views = {
-        sla: "viewSla",
-        batch: "viewBatch",
-        report: "viewReport",
-        manual: "viewManual"
-      };
-      const buttons = {
-        sla: "navTabSla",
-        batch: "navTabBatch",
-        report: "navTabReport",
-        manual: "navTabManual"
-      };
+      const views = { sla: "viewSla", batch: "viewBatch", report: "viewReport", manual: "viewManual" };
+      const buttons = { sla: "navTabSla", batch: "navTabBatch", report: "navTabReport", manual: "navTabManual" };
 
       Object.values(views).forEach(id => document.getElementById(id).classList.add("hidden"));
       Object.values(buttons).forEach(id => {
@@ -605,9 +599,6 @@
       if (tabName === "report") renderReportDoneTable();
     }
 
-    // =========================================================================
-    // API & SYNC HELPERS
-    // =========================================================================
     function updateConnBadge(ok) {
       const dot = document.getElementById("connDot");
       const lbl = document.getElementById("connLabel");
@@ -665,9 +656,6 @@
       }
     }
 
-    // =========================================================================
-    // TAB 1: MONITORING SLA, EXPORT EXCEL, REMINDER AUTO-TAGS, PENDING & DONE
-    // =========================================================================
     function buildTagsForTicket(ticket) {
       const ldrRaw = String(ticket.leader || "").toUpperCase().trim();
       const areaRaw = `${ticket.pelapor || ""} ${ticket.merchant || ""}`.toUpperCase();
@@ -706,6 +694,11 @@
       return blob.includes("MMS");
     }
 
+    function isReminded(ticket, stage) {
+      const tag = stage === "30" ? "REMIND_30" : "REMIND_60";
+      return String(ticket.reminderStatus || "").toUpperCase().includes(tag);
+    }
+
     function getRemainingMinutes(ticket) {
       if (!ticket.batasSlaISO) return 9999;
       const deadline = new Date(ticket.batasSlaISO).getTime();
@@ -724,6 +717,7 @@
       return (isOver ? "LEWAT " : "") + `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
     }
 
+    // AUDIO & SIRINE BERULANG JIKA >= 3 TIKET BELUM DI-REMIND
     function playChimeSound() {
       if (!soundAlarmEnabled) return;
       try {
@@ -743,29 +737,70 @@
     }
 
     function playUrgentSirenSound() {
-      if (!soundAlarmEnabled) return;
+      if (!soundAlarmEnabled || Date.now() < sirenMutedUntil) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(750, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(1050, ctx.currentTime + 0.25);
-        osc.frequency.linearRampToValueAtTime(750, ctx.currentTime + 0.5);
-        gain.gain.setValueAtTime(0.2, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(680, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(1120, ctx.currentTime + 0.3);
+        osc.frequency.linearRampToValueAtTime(680, ctx.currentTime + 0.6);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.65);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.55);
+        osc.stop(ctx.currentTime + 0.65);
       } catch (e) {}
+    }
+
+    function stopSirenTemporarily() {
+      sirenMutedUntil = Date.now() + (5 * 60 * 1000); // Mute 5 menit
+      showToast("Sirine di-mute sementara selama 5 menit.", "🔇");
+    }
+
+    function checkUrgentSirenLoop() {
+      const activeTickets = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
+      const unreminded30 = activeTickets.filter(t => {
+        const m = getRemainingMinutes(t);
+        return m > 0 && m <= 30 && !isReminded(t, "30");
+      });
+
+      const banner = document.getElementById("urgentSirenBanner");
+      const countEl = document.getElementById("unreminded30Count");
+      countEl.textContent = unreminded30.length;
+
+      if (unreminded30.length >= 3) {
+        banner.classList.remove("hidden");
+        if (!sirenIntervalId) {
+          playUrgentSirenSound();
+          sirenIntervalId = setInterval(() => {
+            if (soundAlarmEnabled && Date.now() >= sirenMutedUntil) {
+              playUrgentSirenSound();
+            }
+          }, 4000);
+        }
+      } else {
+        banner.classList.add("hidden");
+        if (sirenIntervalId) {
+          clearInterval(sirenIntervalId);
+          sirenIntervalId = null;
+        }
+      }
     }
 
     function toggleSoundAlarm() {
       soundAlarmEnabled = !soundAlarmEnabled;
       document.getElementById("alarmIcon").textContent = soundAlarmEnabled ? "🔔" : "🔕";
       document.getElementById("alarmLabel").textContent = soundAlarmEnabled ? "Alarm: AKTIF" : "Alarm: MATI";
-      if (soundAlarmEnabled) playChimeSound();
+      if (soundAlarmEnabled) {
+        sirenMutedUntil = 0;
+        playChimeSound();
+      } else if (sirenIntervalId) {
+        clearInterval(sirenIntervalId);
+        sirenIntervalId = null;
+      }
     }
 
     async function markTicketDone(ticketId) {
@@ -795,27 +830,47 @@
       postToAppsScript({ action: "PENDING_TICKET", ticketId: String(ticketId) }).catch(() => {});
     }
 
-    function buildReminderMessage(tickets, stage, modeType) {
-      const headerTitle = modeType === "MMS" ? "*REMINDER MMS* 🚨🚨🚨" : "REMINDER SLA 🚨🚨🚨";
+    // FORMAT REMINDER WA BARU (OTOMATIS DETEKSI MMS & FORMAT KUTIPAN "> TID: ...")
+    function buildSingleBlock(t) {
+      const sisa = Math.max(1, getRemainingMinutes(t));
+      const tags = buildTagsForTicket(t);
+      const mmsLabel = isMmsTicket(t) ? " [MMS]" : "";
+      return `> TID: ${t.tid} | ${t.merchant} | ${t.kendala}${mmsLabel} | Sisa: ${sisa}m |
+${tags}`;
+    }
+
+    function buildReminderMessage(tickets, stage) {
+      const hasAnyMms = tickets.some(t => isMmsTicket(t));
+      const allMms = tickets.length > 0 && tickets.every(t => isMmsTicket(t));
+      const headerTitle = allMms
+        ? "*REMINDER MMS* 🚨🚨🚨"
+        : hasAnyMms
+          ? "*REMINDER SLA & MMS* 🚨🚨🚨"
+          : "*REMINDER SLA* 🚨🚨🚨";
       const limitLabel = stage === "30" ? "30" : "60";
 
-      const lines = tickets.map(t => {
-        const sisa = Math.max(1, getRemainingMinutes(t));
-        const tags = buildTagsForTicket(t);
-        return `TID: ${t.tid} | ${t.merchant} | ${t.kendala} | Sisa: ${sisa}m | ${tags}`;
-      });
+      const blocks = tickets.map(t => buildSingleBlock(t));
 
-      let msg = `${headerTitle}\n\n` +
-        `Mohon dibantu team segera tindaklanjuti laporan dengan tid berikut SLA < ${limitLabel} Menit tersisa jika terkendala kunjungan dipastikan tidak dalam *ONPROGRESS*. Terima kasih\n\n` +
-        lines.join("\n");
+      let msg = `${headerTitle}
+
+` +
+        `Mohon dibantu team segera tindaklanjuti laporan dengan tid berikut SLA < ${limitLabel} Menit tersisa jika terkendala kunjungan dipastikan tidak dalam *ONPROGRESS*. Terima kasih
+
+` +
+        blocks.join("
+
+");
 
       if (stage === "30") {
-        msg += `\n\n*MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKAN KUNJUNGAN DIBAWAH SLA SEBELUM TIKET MENJADI OUT SLA. TERIMA KASIH ATAS PERHATIANNYA. ASAP*`;
+        msg += `
+
+MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKAN KUNJUNGAN DIBAWAH SLA SEBELUM TIKET MENJADI OUT SLA. TERIMA KASIH ATAS PERHATIANNYA. ASAP`;
       }
       return msg;
     }
 
-    async function copyReminderQueue(stage, modeType) {
+    // COPY SATU TOMBOL OTOMATIS (REGULER + MMS DIGABUNG OTOMATIS)
+    async function copyReminderQueue(stage) {
       const activeOnly = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
       const inRange = activeOnly.filter(t => {
         const mins = getRemainingMinutes(t);
@@ -823,19 +878,49 @@
         return mins > 0 && mins <= 30;
       });
 
-      const filteredByType = inRange.filter(t => modeType === "MMS" ? isMmsTicket(t) : !isMmsTicket(t));
-
-      if (!filteredByType.length) {
-        showToast(`Tidak ada tiket ${modeType} di antrean < ${stage} Menit.`, "ℹ️");
+      if (!inRange.length) {
+        showToast(`Tidak ada tiket di antrean < ${stage} Menit.`, "ℹ️");
         return;
       }
 
-      const finalText = buildReminderMessage(filteredByType, stage, modeType);
+      const finalText = buildReminderMessage(inRange, stage);
       await navigator.clipboard.writeText(finalText);
-      showToast(`Teks ${modeType} (< ${stage}m) disalin untuk ${filteredByType.length} tiket!`);
 
-      const ticketIds = filteredByType.map(t => t.ticketId);
+      const tag = stage === "30" ? "REMIND_30" : "REMIND_60";
+      inRange.forEach(t => {
+        const existing = String(t.reminderStatus || "");
+        if (!existing.includes(tag)) {
+          t.reminderStatus = existing ? `${existing},${tag}` : tag;
+        }
+      });
+
+      updateSlaDashboardUI();
+      showToast(`Teks reminder (< ${stage}m) disalin untuk ${inRange.length} tiket!`);
+
+      const ticketIds = inRange.map(t => t.ticketId);
       postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds }).catch(() => {});
+    }
+
+    // COPY SATUAN PER KENDALA / PER TIKET
+    async function copySingleTicketReminder(ticketId, stage) {
+      const ticket = allTickets.find(t => String(t.ticketId) === String(ticketId));
+      if (!ticket) return;
+
+      const mins = getRemainingMinutes(ticket);
+      const effectiveStage = stage || (mins <= 30 ? "30" : "60");
+      const finalText = buildReminderMessage([ticket], effectiveStage);
+
+      await navigator.clipboard.writeText(finalText);
+
+      const tag = effectiveStage === "30" ? "REMIND_30" : "REMIND_60";
+      const existing = String(ticket.reminderStatus || "");
+      if (!existing.includes(tag)) {
+        ticket.reminderStatus = existing ? `${existing},${tag}` : tag;
+      }
+
+      updateSlaDashboardUI();
+      showToast(`Reminder satuan TID ${ticket.tid} disalin!`, "📋");
+      postToAppsScript({ action: "MARK_REMINDED", stage: effectiveStage, ticketIds: [ticket.ticketId] }).catch(() => {});
     }
 
     function getFilteredSlaTickets() {
@@ -859,7 +944,6 @@
       });
     }
 
-    // EXPORT EXCEL SESUAI FILTER AKTIF
     function exportFilteredTicketsToExcel() {
       const list = getFilteredSlaTickets();
       if (!list.length) {
@@ -887,6 +971,7 @@
           "Start SLA": String(t.waktuTampil || "-"),
           "Sisa Waktu SLA": sisaStr,
           "Status": st,
+          "Status Remind": String(t.reminderStatus || "-"),
           "Waktu Selesai / Pending": String(t.waktuSelesai || "-")
         };
       });
@@ -926,25 +1011,17 @@
       document.getElementById("countRem60").textContent = under60Tickets.length;
       document.getElementById("countRem30").textContent = under30Tickets.length;
 
-      let hasNewCritical = false;
-      under30Tickets.forEach(t => {
-        if (!lastAlarmed30Ids.has(String(t.ticketId))) {
-          lastAlarmed30Ids.add(String(t.ticketId));
-          hasNewCritical = true;
-        }
-      });
-      if (hasNewCritical) playUrgentSirenSound();
-
       const box30 = document.getElementById("queue30Box");
       if (under30Tickets.length > 0) box30.classList.add("urgent-pulse");
       else box30.classList.remove("urgent-pulse");
 
-      renderReminderQueueList("queue60List", under60Tickets, "amber");
-      renderReminderQueueList("queue30List", under30Tickets, "rose");
+      checkUrgentSirenLoop();
+      renderReminderQueueList("queue60List", under60Tickets, "amber", "60");
+      renderReminderQueueList("queue30List", under30Tickets, "rose", "30");
       renderTicketCards();
     }
 
-    function renderReminderQueueList(containerId, list, colorTone) {
+    function renderReminderQueueList(containerId, list, colorTone, stage) {
       const container = document.getElementById(containerId);
       if (!list.length) {
         container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket aktif pada rentang waktu ini.</div>`;
@@ -954,23 +1031,31 @@
       container.innerHTML = list.map(t => {
         const sisa = Math.max(1, getRemainingMinutes(t));
         const tags = buildTagsForTicket(t);
+        const alreadyReminded = isReminded(t, stage);
         const mmsBadge = isMmsTicket(t)
           ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">MMS</span>`
           : ``;
+        const remindedBadge = alreadyReminded
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Reminded</span>`
+          : `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Belum</span>`;
 
         return `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-50 border ${alreadyReminded ? 'border-emerald-200' : 'border-slate-200'} flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 ${mmsBadge}
                 <span class="mono font-bold text-xs text-indigo-700 select-all">TID: ${t.tid}</span>
-                <button onclick="quickCopyText('${t.tid}', 'TID')" class="px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold transition" title="Copy TID">📋</button>
                 <span class="px-1.5 py-0.5 rounded bg-${colorTone}-100 text-${colorTone}-800 mono font-bold text-[10px]">Sisa ${sisa}m</span>
+                ${remindedBadge}
               </div>
               <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${t.merchant}</p>
+              <p class="text-[11px] text-slate-600 truncate">${t.kendala || "-"}</p>
               <p class="text-[11px] font-semibold text-emerald-700 truncate">${tags}</p>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
+            <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0">
+              <button onclick="copySingleTicketReminder('${t.ticketId}', '${stage}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] transition" title="Copy Reminder Satuan">
+                📋 Copy
+              </button>
               <button onclick="markTicketPending('${t.ticketId}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-[11px] transition">
                 ⏸ Pending
               </button>
@@ -1027,13 +1112,14 @@
         const actionButtons = st === "DONE"
           ? `<span class="text-xs font-bold text-emerald-700">Selesai: ${t.waktuSelesai || "-"}</span>`
           : st === "PENDING"
-            ? `<div class="flex items-center gap-2">
-                <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">⏸ Kendala Pending</span>
-                <button onclick="markTicketDone('${t.ticketId}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
+            ? `<div class="flex items-center gap-1.5">
+                <span class="px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">⏸ Pending</span>
+                <button onclick="markTicketDone('${t.ticketId}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
               </div>`
-            : `<div class="flex items-center gap-2">
-                <button onclick="markTicketPending('${t.ticketId}')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">⏸ Pending</button>
-                <button onclick="markTicketDone('${t.ticketId}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
+            : `<div class="flex items-center gap-1.5">
+                <button onclick="copySingleTicketReminder('${t.ticketId}')" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition" title="Copy Reminder Satuan">📋 Copy</button>
+                <button onclick="markTicketPending('${t.ticketId}')" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition">⏸ Pending</button>
+                <button onclick="markTicketDone('${t.ticketId}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">✓ Done</button>
               </div>`;
 
         return `
@@ -1042,6 +1128,7 @@
               <div class="flex items-center justify-between gap-2 mb-2.5">
                 <div class="flex items-center gap-1.5">
                   <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">${t.kategori || "CM"}</span>
+                  ${isMmsTicket(t) ? `<span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">MMS</span>` : ``}
                   <span class="mono font-bold text-xs text-slate-800 select-all">${t.ticketId}</span>
                   <button onclick="quickCopyText('${t.ticketId}', 'Ticket ID')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold transition" title="Copy Ticket ID">📋</button>
                 </div>
@@ -1099,7 +1186,6 @@
       }).join("");
     }
 
-    // PEMBARUAN HANYA ANGKA DETIK SLA TANPA MERENDER ULANG KARTU (ANTI-MENTAL SAAT DIBLOK)
     function updateLiveCountdownTextsOnly() {
       document.querySelectorAll(".sla-live-timer").forEach(el => {
         const st = el.getAttribute("data-sla-status");
@@ -1289,7 +1375,7 @@
           const ticketId = findVal([/^tike[tc]\s*id$/i, /^no\.?\s*tiket$/i, /^id\s*tiket$/i, /tike[tc]\s*id/i]);
           const rawKat = findVal([/^kategori$/i, /^category$/i, /^jenis$/i, /^type$/i, /cm\/sm/i]);
           const kategori = normalizeKategoriClient(rawKat);
-          const tid = findVal([/^tid$/i, /^terminal\s*id$/i, /\btid\b/i]).replace(/[^0-9]/g, "");
+          const tid = findVal([/^tid$/i, /^terminal\s*id$/i, /tid/i]).replace(/[^0-9]/g, "");
           const merchant = findVal([/^nama\s*merchant$/i, /^merchant$/i, /merchant/i]);
           const kendala = findVal([/^tag$/i, /^kendala$/i, /^problem$/i, /^issue$/i, /^keluhan$/i, /^keterangan$/i]);
           const startSla = findVal([/^start\s*sla$/i, /^created\s*date$/i, /^waktu\s*input$/i, /^open\s*date/i]);
@@ -1583,7 +1669,7 @@
       const merchantMatch = raw.match(/MERCHANT\s*[:\-]\s*(.+)/i);
       const kendalaMatch = raw.match(/KENDALA\s*[:\-]\s*(.+)/i);
       const kotaMatch = raw.match(/KOTA\s*[:\-]\s*(.+)/i);
-      const isSM = /\bSM\b|SUPPORT/i.test(raw);
+      const isSM = /SM|SUPPORT/i.test(raw);
 
       document.getElementById("fKategori").value = isSM ? "SM" : "CM";
       if (tidMatch) document.getElementById("fTid").value = tidMatch[1].trim();
@@ -1635,9 +1721,6 @@
       }
     }
 
-    // =========================================================================
-    // SETTINGS MODAL, TOAST, CLOCK & INIT
-    // =========================================================================
     function openSettingsModal() {
       document.getElementById("webhookUrlInput").value = webhookUrl;
       document.getElementById("apiTestResult").classList.add("hidden");
@@ -1718,7 +1801,6 @@
       }
       document.getElementById("refreshCountdown").textContent = refreshSecondsLeft + "s";
 
-      // Hanya perbarui teks detik SLA agar blok/seleksi teks tidak pernah mental
       updateLiveCountdownTextsOnly();
     }
 
