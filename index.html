@@ -63,7 +63,7 @@
         </div>
 
         <button onclick="syncAllDataFromSheet(true)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition flex items-center gap-1.5">
-          <span>🔄</span> Sync (<span id="refreshCountdown" class="mono">180s</span>)
+          <span>🔄</span> Sync (<span id="refreshCountdown" class="mono">10s</span>)
         </button>
 
         <button onclick="openSettingsModal()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 transition shadow-sm">
@@ -138,7 +138,7 @@
           <p id="urgentAlertDetailText" class="text-sm sm:text-base font-semibold text-yellow-100 mt-1">
             Terdapat <span id="unreminded60Count" class="mono font-extrabold text-yellow-300">0</span> tiket (&lt; 60m) dan <span id="unreminded30Count" class="mono font-extrabold text-yellow-300">0</span> tiket (&lt; 30m) yang belum di-remind!
           </p>
-          <p class="text-xs text-rose-100 mt-1">Alarm klakson kapal laut aktif otomatis setiap 3.8 detik sampai Anda menekan tombol <b>Done Reminder</b> di antrean.</p>
+          <p class="text-xs text-rose-100 mt-1">Alarm 30m (darurat) &amp; 60m (klakson kapal) aktif otomatis setiap 3.8 detik sampai Anda menekan tombol <b>Done Reminder</b>.</p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
           <button onclick="copyReminderQueue('60')" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-900 hover:bg-amber-300 font-extrabold text-xs shadow-md transition">
@@ -164,9 +164,14 @@
               </h2>
               <p class="text-[11px] text-slate-500">Sisa waktu 31–60 menit. Format MMS otomatis terdeteksi.</p>
             </div>
-            <button onclick="copyReminderQueue('60')" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-              📋 Copy Semua (&lt; 60m)
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="copyReminderQueue('60')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+                📋 Copy Semua (&lt; 60m)
+              </button>
+              <button onclick="markAllReminded('60')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition" title="Tandai semua tiket di antrean 60m sebagai sudah di-remind">
+                ✓ Done Reminder Semua
+              </button>
+            </div>
           </div>
           <div id="queue60List" class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
             <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket aktif dalam rentang 31–60 menit.</div>
@@ -182,9 +187,14 @@
               </h2>
               <p class="text-[11px] text-slate-500">Sisa waktu 1–30 menit. Otomatis MMS &amp; menyertakan pesan ASAP.</p>
             </div>
-            <button onclick="copyReminderQueue('30')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
-              📋 Copy Semua (&lt; 30m)
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="copyReminderQueue('30')" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+                📋 Copy Semua (&lt; 30m)
+              </button>
+              <button onclick="markAllReminded('30')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition" title="Tandai semua tiket di antrean 30m sebagai sudah di-remind">
+                ✓ Done Reminder Semua
+              </button>
+            </div>
           </div>
           <div id="queue30List" class="space-y-2 max-h-[280px] overflow-y-auto pr-1">
             <div class="text-xs text-slate-400 text-center py-6">Tidak ada tiket kritis di bawah 30 menit.</div>
@@ -519,7 +529,7 @@
     let parsedBatchTickets = [];
     let currentFilter = "ALL";
     let soundAlarmEnabled = true;
-    let refreshSecondsLeft = 180;
+    let refreshSecondsLeft = 10;
     let sirenMutedUntil = 0;
     let sirenIntervalId = null;
 
@@ -645,7 +655,7 @@
         if (json.status === "success" && Array.isArray(json.data)) {
           updateConnBadge(true);
           allTickets = json.data;
-          refreshSecondsLeft = 180;
+          refreshSecondsLeft = 10;
 
           updateSlaDashboardUI();
 
@@ -744,39 +754,81 @@
       } catch (e) {}
     }
 
-    function playUrgentSirenSound() {
+    // Alarm 60 Menit: Klakson Kapal Laut (halus, dalam, megah, tidak pecah/kasar)
+    function playShipHorn60() {
       if (!soundAlarmEnabled || Date.now() < sirenMutedUntil) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const now = ctx.currentTime;
-        const duration = 2.6;
+        const duration = 2.2;
 
-        // Klakson kapal laut (low bass foghorn chord + slight detune & lowpass filter)
-        const freqs = [65.41, 82.41, 98.0, 130.81]; // Deep C2 chord
+        // Gunakan sine + triangle yang bersih agar tidak terdengar kasar/sumbang
+        const notes = [
+          { f: 110.00, type: "sine", vol: 0.45 },     // A2 bass bersih
+          { f: 164.81, type: "sine", vol: 0.25 },     // E3 fifth
+          { f: 220.00, type: "triangle", vol: 0.18 }, // A3 warmth
+          { f: 110.40, type: "sine", vol: 0.20 }      // subtle chorus
+        ];
+
         const filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
-        filter.frequency.setValueAtTime(420, now);
-        filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+        filter.frequency.setValueAtTime(380, now);
+        filter.frequency.linearRampToValueAtTime(320, now + duration);
 
         const masterGain = ctx.createGain();
         masterGain.gain.setValueAtTime(0.001, now);
-        masterGain.gain.exponentialRampToValueAtTime(0.65, now + 0.18);
-        masterGain.gain.setValueAtTime(0.65, now + duration - 0.5);
+        masterGain.gain.linearRampToValueAtTime(0.55, now + 0.25);
+        masterGain.gain.setValueAtTime(0.55, now + duration - 0.6);
         masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
         filter.connect(masterGain);
         masterGain.connect(ctx.destination);
 
-        freqs.forEach((f, idx) => {
+        notes.forEach(n => {
           const osc = ctx.createOscillator();
-          osc.type = idx % 2 === 0 ? "sawtooth" : "triangle";
-          osc.frequency.setValueAtTime(f, now);
-          osc.detune.setValueAtTime((idx - 1.5) * 6, now); // chorus lebar ala klakson kapal
-          osc.connect(filter);
+          const g = ctx.createGain();
+          osc.type = n.type;
+          osc.frequency.setValueAtTime(n.f, now);
+          g.gain.setValueAtTime(n.vol, now);
+          osc.connect(g);
+          g.connect(filter);
           osc.start(now);
-          osc.stop(now + duration + 0.1);
+          osc.stop(now + duration + 0.05);
         });
       } catch (e) {}
+    }
+
+    // Alarm 30 Menit: Alarm Kritis Darurat (melengking, cepat, two-tone tegas)
+    function playUrgentAlarm30() {
+      if (!soundAlarmEnabled || Date.now() < sirenMutedUntil) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+
+        for (let i = 0; i < 4; i++) {
+          const t0 = now + i * 0.32;
+          osc.frequency.setValueAtTime(980, t0);
+          osc.frequency.setValueAtTime(1320, t0 + 0.16);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(0.5, t0 + 0.02);
+          gain.gain.setValueAtTime(0.5, t0 + 0.28);
+          gain.gain.linearRampToValueAtTime(0.001, t0 + 0.31);
+        }
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.35);
+      } catch (e) {}
+    }
+
+    function playUrgentSirenSound(type = "30") {
+      if (type === "60") playShipHorn60();
+      else playUrgentAlarm30();
     }
 
     function stopSirenTemporarily() {
@@ -817,11 +869,13 @@
             titleEl.textContent = "ANTREAN 60 MENIT (>= 3 TIKET BELUM DI-REMIND)!";
           }
         }
+        const activeType = trigger30 ? "30" : "60";
+        window._currentSirenType = activeType;
         if (!sirenIntervalId) {
-          playUrgentSirenSound();
+          playUrgentSirenSound(activeType);
           sirenIntervalId = setInterval(() => {
             if (soundAlarmEnabled && Date.now() >= sirenMutedUntil) {
-              playUrgentSirenSound();
+              playUrgentSirenSound(window._currentSirenType || "30");
             }
           }, 3800);
         }
@@ -888,6 +942,32 @@
       postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds: [String(ticketId)] }).catch(() => {});
     }
 
+    async function markAllReminded(stage) {
+      const activeOnly = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
+      const targets = activeOnly.filter(t => {
+        const m = getRemainingMinutes(t);
+        if (stage === "60") return m > 30 && m <= 60 && !isReminded(t, "60");
+        return m > 0 && m <= 30 && !isReminded(t, "30");
+      });
+      if (!targets.length) {
+        showToast(`Tidak ada tiket yang perlu di-remind di antrean < ${stage}m.`, "ℹ️");
+        return;
+      }
+      const tag = stage === "30" ? "REMIND_30" : "REMIND_60";
+      const ids = [];
+      targets.forEach(t => {
+        const existing = String(t.reminderStatus || "");
+        if (!existing.includes(tag)) {
+          t.reminderStatus = existing ? `${existing},${tag}` : tag;
+        }
+        ids.push(String(t.ticketId));
+      });
+      playChimeSound();
+      updateSlaDashboardUI();
+      showToast(`Semua ${targets.length} tiket (< ${stage}m) ditandai Done Reminder!`, "🔕");
+      postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds: ids }).catch(() => {});
+    }
+
     // FORMAT REMINDER WA BARU (OTOMATIS DETEKSI MMS & FORMAT KUTIPAN "> TID: ...")
     function buildSingleBlock(t) {
       const sisa = Math.max(1, getRemainingMinutes(t));
@@ -920,7 +1000,7 @@ ${tags}`;
       if (stage === "30") {
         msg += `
 
-MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKAN KUNJUNGAN DIBAWAH SLA SEBELUM TIKET MENJADI OUT SLA. TERIMA KASIH ATAS PERHATIANNYA. ASAP`;
+*MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKAN KUNJUNGAN DIBAWAH SLA SEBELUM TIKET MENJADI OUT SLA. TERIMA KASIH ATAS PERHATIANNYA. ASAP*`;
       }
       return msg;
     }
@@ -1834,7 +1914,7 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
 
       refreshSecondsLeft--;
       if (refreshSecondsLeft <= 0) {
-        refreshSecondsLeft = 180;
+        refreshSecondsLeft = 10;
         syncAllDataFromSheet(false);
       }
       document.getElementById("refreshCountdown").textContent = refreshSecondsLeft + "s";
@@ -1847,6 +1927,18 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
       await initIndexedDB();
       await syncAllDataFromSheet(false);
       setInterval(tickTimers, 1000);
+    });
+
+    // Auto-sync otomatis saat kembali ke tab/aplikasi ini
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        refreshSecondsLeft = 10;
+        syncAllDataFromSheet(false);
+      }
+    });
+    window.addEventListener("focus", () => {
+      refreshSecondsLeft = 10;
+      syncAllDataFromSheet(false);
     });
   </script>
 </body>
