@@ -830,6 +830,20 @@
       postToAppsScript({ action: "PENDING_TICKET", ticketId: String(ticketId) }).catch(() => {});
     }
 
+    async function markTicketReminded(ticketId, stage) {
+      const target = allTickets.find(t => String(t.ticketId) === String(ticketId));
+      if (!target) return;
+      const tag = stage === "30" ? "REMIND_30" : "REMIND_60";
+      const existing = String(target.reminderStatus || "");
+      if (!existing.includes(tag)) {
+        target.reminderStatus = existing ? `${existing},${tag}` : tag;
+      }
+      playChimeSound();
+      updateSlaDashboardUI();
+      showToast(`Tiket ${target.tid} ditandai Done Reminder (${stage}m) & disembunyikan dari antrean ini!`, "🔕");
+      postToAppsScript({ action: "MARK_REMINDED", stage, ticketIds: [String(ticketId)] }).catch(() => {});
+    }
+
     // FORMAT REMINDER WA BARU (OTOMATIS DETEKSI MMS & FORMAT KUTIPAN "> TID: ...")
     function buildSingleBlock(t) {
       const sisa = Math.max(1, getRemainingMinutes(t));
@@ -872,8 +886,8 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
       const activeOnly = allTickets.filter(t => String(t.status || "").toUpperCase() === "ON PROGRESS");
       const inRange = activeOnly.filter(t => {
         const mins = getRemainingMinutes(t);
-        if (stage === "60") return mins > 30 && mins <= 60;
-        return mins > 0 && mins <= 30;
+        if (stage === "60") return mins > 30 && mins <= 60 && !isReminded(t, "60");
+        return mins > 0 && mins <= 30 && !isReminded(t, "30");
       });
 
       if (!inRange.length) {
@@ -992,11 +1006,11 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
       const outSlaTickets = activeTickets.filter(t => getRemainingMinutes(t) <= 0);
       const under30Tickets = activeTickets.filter(t => {
         const m = getRemainingMinutes(t);
-        return m > 0 && m <= 30;
+        return m > 0 && m <= 30 && !isReminded(t, "30");
       });
       const under60Tickets = activeTickets.filter(t => {
         const m = getRemainingMinutes(t);
-        return m > 30 && m <= 60;
+        return m > 30 && m <= 60 && !isReminded(t, "60");
       });
 
       document.getElementById("navBadgeSla").textContent = activeTickets.length;
@@ -1051,14 +1065,17 @@ MOHON DIBANTU SEGERA DI PROSES KENDALANYA ATAU PENDING JIKA TIDAK DAPAT DILAKUKA
               <p class="text-[11px] font-semibold text-emerald-700 truncate">${tags}</p>
             </div>
             <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0">
-              <button onclick="copySingleTicketReminder('${t.ticketId}', '${stage}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] transition" title="Copy Reminder Satuan">
-                📋 Copy
+              <button onclick="copySingleTicketReminder('${t.ticketId}', '${stage}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition" title="Copy Reminder Satuan">
+                📋
               </button>
-              <button onclick="markTicketPending('${t.ticketId}')" class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-[11px] transition">
-                ⏸ Pending
+              <button onclick="markTicketReminded('${t.ticketId}', '${stage}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] transition whitespace-nowrap" title="Tandai Sudah Di-Remind (hilang dari antrean ${stage}m)">
+                Done Reminder
               </button>
-              <button onclick="markTicketDone('${t.ticketId}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
-                ✓ Done
+              <button onclick="markTicketPending('${t.ticketId}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs transition" title="Pending Tiket">
+                ⏸
+              </button>
+              <button onclick="markTicketDone('${t.ticketId}')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition" title="Tandai Done">
+                ✓
               </button>
             </div>
           </div>
