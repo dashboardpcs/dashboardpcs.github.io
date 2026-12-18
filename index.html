@@ -1245,7 +1245,7 @@ ${tags}`;
       });
     }
 
-    function exportFilteredTicketsToExcel() {
+    async function exportFilteredTicketsToExcel() {
       const list = getFilteredSlaTickets();
       if (!list.length) {
         showToast("Tidak ada data tiket untuk di-export pada filter ini.", "⚠️");
@@ -1277,14 +1277,89 @@ ${tags}`;
         };
       });
 
-      const ws = XLSX.utils.json_to_sheet(exportRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Data_SLA");
+      try {
+        showToast("Menyiapkan file Excel berformat rapi...", "⏳");
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet("Data_SLA");
 
-      const dateTag = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
-      const fileName = `Export_SLA_${currentFilter}_${dateTag}.xlsx`;
-      XLSX.writeFile(wb, fileName);
-      showToast(`Berhasil mengunduh ${exportRows.length} baris ke ${fileName}!`, "📥");
+        const headers = Object.keys(exportRows[0]);
+        ws.columns = headers.map(h => {
+          let maxLen = h.length;
+          const sampleLen = Math.min(exportRows.length, 200);
+          for (let i = 0; i < sampleLen; i++) {
+            const val = exportRows[i][h];
+            const len = val !== null && val !== undefined ? String(val).length : 0;
+            if (len > maxLen) maxLen = len;
+          }
+          return {
+            header: h,
+            key: h,
+            width: Math.min(Math.max(maxLen + 4, 10), 45)
+          };
+        });
+
+        ws.addRows(exportRows);
+
+        const thinBorder = {
+          top: { style: "thin", color: { argb: "FF000000" } },
+          left: { style: "thin", color: { argb: "FF000000" } },
+          bottom: { style: "thin", color: { argb: "FF000000" } },
+          right: { style: "thin", color: { argb: "FF000000" } }
+        };
+
+        // Styling header (biru navy + teks putih tebal + all border + rata tengah)
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell({ includeEmpty: true }, (cell) => {
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF0A3B73" }
+          };
+          cell.font = {
+            bold: true,
+            color: { argb: "FFFFFFFF" },
+            size: 11,
+            name: "Calibri"
+          };
+          cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        // Styling seluruh baris data (all border + rapi)
+        const totalRows = exportRows.length + 1;
+        for (let r = 2; r <= totalRows; r++) {
+          const row = ws.getRow(r);
+          row.eachCell({ includeEmpty: true }, (cell) => {
+            cell.font = { size: 10, name: "Calibri" };
+            cell.alignment = { vertical: "middle", wrapText: false };
+            cell.border = thinBorder;
+          });
+        }
+
+        // Freeze baris judul & aktifkan AutoFilter
+        ws.views = [{ state: "frozen", ySplit: 1 }];
+        ws.autoFilter = {
+          from: { row: 1, column: 1 },
+          to: { row: 1, column: headers.length }
+        };
+
+        const dateTag = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+        const fileName = `Export_SLA_${currentFilter}_${dateTag}.xlsx`;
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        URL.revokeObjectURL(url);
+
+        showToast(`Berhasil mengunduh ${exportRows.length} baris rapi ke ${fileName}!`, "📥");
+      } catch (err) {
+        showToast("Gagal membuat file Excel: " + err.message, "❌");
+      }
     }
 
     function updateSlaDashboardUI() {
