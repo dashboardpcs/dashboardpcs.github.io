@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="./logo.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
@@ -78,7 +79,7 @@
 
   <!-- UNIFIED 4-TAB NAVIGATION BAR -->
   <div class="max-w-[1440px] w-full mx-auto px-5 pt-4">
-    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 grid grid-cols-2 lg:grid-cols-4 gap-1.5 shadow-sm">
+    <div class="bg-white p-1.5 rounded-2xl border border-slate-200 grid grid-cols-2 lg:grid-cols-5 gap-1.5 shadow-sm">
       <button id="navTabSla" onclick="switchMainTab('sla')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm">
         <span>⏱️</span> 1. Monitoring & Reminder SLA (<span id="navBadgeSla" class="mono">0</span>)
       </button>
@@ -90,6 +91,9 @@
       </button>
       <button id="navTabManual" onclick="switchMainTab('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
         <span>💬</span> 4. Input Manual WA
+      </button>
+      <button id="navTabEdc" onclick="switchMainTab('edc')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
+        <span>💳</span> 5. Pengecekan EDC
       </button>
     </div>
   </div>
@@ -489,6 +493,188 @@
       </div>
     </section>
 
+  
+    <!-- ===================================================================== -->
+    <!-- TAB 5: PENGECEKAN EDC PASIFIK                                         -->
+    <!-- ===================================================================== -->
+    <section id="viewEdc" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">💳 Tools Otomatisasi Pengecekan EDC Pasifik</h2>
+          <p class="text-[11px] text-slate-500 font-medium">Multi-File Upload • Prioritas: Dismantle → Pending → PM → SIK • Logika Running NOP</p>
+        </div>
+        <button onclick="resetAllEdcInputs()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          🗑️ Reset Semua File
+        </button>
+      </div>
+      <!-- UPLOAD GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left: File 1 (List NOP) + Extract TID -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="card-soft accent-border-indigo p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700">1. List NOP (Target) — Wajib</h2>
+            <span id="badgeMainCount" class="text-[11px] mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">0 file</span>
+          </div>
+
+          <label for="edcFileMain" class="block w-full cursor-pointer border-2 border-dashed border-indigo-300 hover:border-indigo-500 bg-indigo-50/40 hover:bg-indigo-50 rounded-xl p-4 text-center transition">
+            <span class="text-xs font-bold text-indigo-800 block">📥 Klik / Pilih File List NOP (.xlsx / .csv)</span>
+            <span class="text-[11px] text-indigo-600 mt-0.5 block">Mendukung lebih dari 1 file sekaligus (otomatis digabung)</span>
+            <input type="file" id="edcFileMain" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleEdcFileSelect('main', event)">
+          </label>
+          <div id="listFilesMain" class="text-[11px] text-slate-500 space-y-1"></div>
+
+          <!-- COPY TID AREA -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">📋 Daftar TID Pasifik Cipta Solusi (<span id="tidExtractedCount" class="mono text-indigo-700">0</span>)</span>
+              <button onclick="copyAllExtractedTids()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                📋 Copy Semua TID
+              </button>
+            </div>
+            <textarea id="tidOutputArea" readonly rows="5" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs mono text-slate-700 focus:outline-none" placeholder="Upload file List NOP terlebih dahulu untuk mengekstrak TID Pasifik Cipta Solusi (dipisah koma)..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Files 2, 3, 4, 5 -->
+      <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- 2. Dismantle -->
+        <div class="card-soft accent-border-amber p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-700">2. Data Dismantle — Wajib</h2>
+            <span id="badgeDismantleCount" class="text-[11px] mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">0 file</span>
+          </div>
+          <label for="edcFileDismantle" class="block w-full cursor-pointer border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50 rounded-xl p-4 text-center transition">
+            <span class="text-xs font-bold text-amber-800 block">📥 Pilih File Dismantle</span>
+            <span class="text-[11px] text-amber-600 mt-0.5 block">Bisa multi-file (.xlsx / .csv)</span>
+            <input type="file" id="edcFileDismantle" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleEdcFileSelect('dismantle', event)">
+          </label>
+          <div id="listFilesDismantle" class="text-[11px] text-slate-500 max-h-20 overflow-y-auto space-y-1"></div>
+        </div>
+
+        <!-- 3. Pending -->
+        <div class="card-soft accent-border-amber p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-rose-700">3. Data Pending — Wajib</h2>
+            <span id="badgePendingCount" class="text-[11px] mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">0 file</span>
+          </div>
+          <label for="edcFilePending" class="block w-full cursor-pointer border-2 border-dashed border-rose-300 hover:border-rose-500 bg-rose-50/40 hover:bg-rose-50 rounded-xl p-4 text-center transition">
+            <span class="text-xs font-bold text-rose-800 block">📥 Pilih File Pending</span>
+            <span class="text-[11px] text-rose-600 mt-0.5 block">Bisa multi-file (.xlsx / .csv)</span>
+            <input type="file" id="edcFilePending" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleEdcFileSelect('pending', event)">
+          </label>
+          <div id="listFilesPending" class="text-[11px] text-slate-500 max-h-20 overflow-y-auto space-y-1"></div>
+        </div>
+
+        <!-- 4. PM -->
+        <div class="card-soft accent-border-emerald p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700">4. Data PM — Wajib</h2>
+            <span id="badgePmCount" class="text-[11px] mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">0 file</span>
+          </div>
+          <label for="edcFilePm" class="block w-full cursor-pointer border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/40 hover:bg-emerald-50 rounded-xl p-4 text-center transition">
+            <span class="text-xs font-bold text-emerald-800 block">📥 Pilih File PM (0–10000, dst.)</span>
+            <span class="text-[11px] text-emerald-600 mt-0.5 block">Bisa pilih banyak file sekaligus</span>
+            <input type="file" id="edcFilePm" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleEdcFileSelect('pm', event)">
+          </label>
+          <div id="listFilesPm" class="text-[11px] text-slate-500 max-h-20 overflow-y-auto space-y-1"></div>
+        </div>
+
+        <!-- 5. SIK (OPSIONAL) -->
+        <div class="card-soft accent-border-sky p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-sky-700">5. Data SIK — Opsional</h2>
+            <span id="badgeSikCount" class="text-[11px] mono font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">0 file</span>
+          </div>
+          <label for="edcFileSik" class="block w-full cursor-pointer border-2 border-dashed border-sky-300 hover:border-sky-500 bg-sky-50/40 hover:bg-sky-50 rounded-xl p-4 text-center transition">
+            <span class="text-xs font-bold text-sky-800 block">📥 Pilih File SIK (Boleh Kosong)</span>
+            <span class="text-[11px] text-sky-600 mt-0.5 block">New SIK &amp; Pameran → EDC Sudah Logon</span>
+            <input type="file" id="edcFileSik" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="handleEdcFileSelect('sik', event)">
+          </label>
+          <div id="listFilesSik" class="text-[11px] text-slate-500 max-h-20 overflow-y-auto space-y-1"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PROCESS BUTTON -->
+    <div class="card-soft p-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="text-xs text-slate-600 space-y-0.5">
+        <p class="font-bold text-slate-800">Urutan Prioritas: <span class="text-indigo-700">Dismantle → Pending → PM → SIK</span></p>
+        <p>Logika Running NOP: Jenis Kunjungan <b>Blank / Dismantle</b> / Pending ≥ 2 bln berturut-turut (belum Done PM) / ≥ 3 bln berturut-turut = <b>Tidak Dapat Dijalankan</b> • Selain itu (termasuk Done PM bln berjalan / SIK) = <b>Dapat Dijalankan</b>.</p>
+      </div>
+      <button id="btnProcessEdc" onclick="processEdcData()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md shadow-indigo-600/20 transition flex items-center gap-2">
+        <span>🚀</span> PROSES DATA LENGKAP
+      </button>
+    </div>
+
+    <!-- SUMMARY STATS (HIDDEN UNTIL PROCESSED) -->
+    <div id="edcSummaryStats" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+      <div class="card-soft p-4">
+        <span class="text-[10px] font-bold uppercase text-slate-500">Total Target (Pasifik)</span>
+        <div id="statEdcTotal" class="text-2xl font-extrabold mono text-slate-900 mt-1">0</div>
+      </div>
+      <div class="card-soft p-4 border-l-4 border-l-emerald-500">
+        <span class="text-[10px] font-bold uppercase text-emerald-700">Running NOP</span>
+        <div id="statImagoYes" class="text-2xl font-extrabold mono text-emerald-700 mt-1">0</div>
+      </div>
+      <div class="card-soft p-4 border-l-4 border-l-rose-500">
+        <span class="text-[10px] font-bold uppercase text-rose-600">Tidak Dapat Dijalankan</span>
+        <div id="statImagoNo" class="text-2xl font-extrabold mono text-rose-600 mt-1">0</div>
+      </div>
+      <div class="card-soft p-4 border-l-4 border-l-sky-500">
+        <span class="text-[10px] font-bold uppercase text-sky-700">EDC Sudah Logon (SIK)</span>
+        <div id="statSikLogon" class="text-2xl font-extrabold mono text-sky-700 mt-1">0</div>
+      </div>
+      <div class="card-soft p-4 border-l-4 border-l-amber-500">
+        <span class="text-[10px] font-bold uppercase text-amber-700">Sudah PM / Berulang</span>
+        <div id="statPmDone" class="text-2xl font-extrabold mono text-amber-700 mt-1">0</div>
+      </div>
+      <div class="card-soft p-4 border-l-4 border-l-slate-400">
+        <span class="text-[10px] font-bold uppercase text-slate-600">Dismantle Done</span>
+        <div id="statDismantleDone" class="text-2xl font-extrabold mono text-slate-700 mt-1">0</div>
+      </div>
+    </div>
+
+    <!-- DOWNLOAD & PREVIEW SECTION -->
+    <div id="edcResultSection" class="hidden card-soft overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">📥 Hasil Pengecekan (Preview 25 Data Teratas)</h3>
+          <p class="text-[11px] text-slate-500">File download berisi <b>seluruh kolom asli List NOP</b> + 5 kolom hasil analisis lengkap.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="downloadEdcCsv()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition">
+            📄 Download CSV (.csv)
+          </button>
+          <button onclick="downloadEdcExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            📊 Download Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto max-h-[500px]">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3">TID</th>
+              <th class="py-2.5 px-3">Nama Merchant</th>
+              <th class="py-2.5 px-3">Vendor</th>
+              <th class="py-2.5 px-3">Jenis Kunjungan</th>
+              <th class="py-2.5 px-3">Status Pengerjaan</th>
+              <th class="py-2.5 px-3">Detail Keterangan</th>
+              <th class="py-2.5 px-3">Status Keterangan</th>
+              <th class="py-2.5 px-3">Running NOP</th>
+            </tr>
+          </thead>
+          <tbody id="edcPreviewBody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+    </section>
+
   </main>
 
   <!-- MODAL SETTINGS API URL -->
@@ -599,8 +785,8 @@
     }
 
     function switchMainTab(tabName) {
-      const views = { sla: "viewSla", batch: "viewBatch", report: "viewReport", manual: "viewManual" };
-      const buttons = { sla: "navTabSla", batch: "navTabBatch", report: "navTabReport", manual: "navTabManual" };
+      const views = { sla: "viewSla", batch: "viewBatch", report: "viewReport", manual: "viewManual", edc: "viewEdc" };
+      const buttons = { sla: "navTabSla", batch: "navTabBatch", report: "navTabReport", manual: "navTabManual", edc: "navTabEdc" };
 
       Object.values(views).forEach(id => document.getElementById(id).classList.add("hidden"));
       Object.values(buttons).forEach(id => {
@@ -1940,6 +2126,589 @@ ${tags}`;
       refreshSecondsLeft = 10;
       syncAllDataFromSheet(false);
     });
+  
+
+    // =========================================================================
+    // TAB 5: PENGECEKAN EDC PASIFIK
+    // =========================================================================
+// State file uploads & cached rows (dibaca langsung saat dipilih agar anti error NotFoundError)
+    const edcFiles = {
+      main: [],
+      dismantle: [],
+      pending: [],
+      pm: [],
+      sik: []
+    };
+    const edcCachedRows = {
+      main: [],
+      dismantle: [],
+      pending: [],
+      pm: [],
+      sik: []
+    };
+
+    let edcFinalRows = [];
+    let edcFinalColumns = [];
+    let extractedTidList = [];
+
+    
+
+    function cleanTid(val) {
+      if (val === null || val === undefined) return "";
+      return String(val).trim().replace(/\.0$/, "");
+    }
+
+    function getColumnVal(row, candidates) {
+      const keys = Object.keys(row);
+      for (const c of candidates) {
+        const match = keys.find(k => k.trim().toLowerCase() === c.toLowerCase());
+        if (match !== undefined && row[match] !== null && row[match] !== undefined) {
+          const s = String(row[match]).trim();
+          if (s !== "" && s.toLowerCase() !== "nan" && s.toLowerCase() !== "null") return s;
+        }
+      }
+      return "";
+    }
+
+    function parseDateValue(val) {
+      if (!val) return null;
+      if (val instanceof Date && !isNaN(val.getTime())) return val;
+      if (typeof val === "number") {
+        // Excel serial date
+        const utcDays = Math.floor(val - 25569);
+        const d = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(d.getTime())) return d;
+      }
+      const str = String(val).trim();
+      if (!str || str === "-" || str.toLowerCase() === "nan") return null;
+      const d1 = new Date(str.replace(" ", "T"));
+      if (!isNaN(d1.getTime())) return d1;
+      const d2 = new Date(str);
+      if (!isNaN(d2.getTime())) return d2;
+      return null;
+    }
+
+    function toYearMonth(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return null;
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      return `${y}-${m}`;
+    }
+
+    function areConsecutiveMonths(ym1, ym2) {
+      const [y1, m1] = ym1.split("-").map(Number);
+      const [y2, m2] = ym2.split("-").map(Number);
+      const idx1 = y1 * 12 + (m1 - 1);
+      const idx2 = y2 * 12 + (m2 - 1);
+      return (idx2 - idx1) === 1;
+    }
+
+    function hasConsecutivePending(ymSet, minStreak) {
+      const sorted = Array.from(ymSet).sort();
+      if (sorted.length < minStreak) return false;
+      let streak = 1;
+      for (let i = 1; i < sorted.length; i++) {
+        if (areConsecutiveMonths(sorted[i - 1], sorted[i])) {
+          streak++;
+          if (streak >= minStreak) return true;
+        } else {
+          streak = 1;
+        }
+      }
+      return false;
+    }
+
+    async function readMultiExcelFiles(fileList) {
+      let combined = [];
+      for (const file of fileList) {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: false });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        combined = combined.concat(rows);
+      }
+      return combined;
+    }
+
+    function updateFileBadgesAndList(key) {
+      const mapIds = {
+        main: ["badgeMainCount", "listFilesMain"],
+        dismantle: ["badgeDismantleCount", "listFilesDismantle"],
+        pending: ["badgePendingCount", "listFilesPending"],
+        pm: ["badgePmCount", "listFilesPm"],
+        sik: ["badgeSikCount", "listFilesSik"]
+      };
+      const [badgeId, listId] = mapIds[key];
+      const files = edcFiles[key];
+      document.getElementById(badgeId).textContent = `${files.length} file`;
+      document.getElementById(listId).innerHTML = files.length
+        ? files.map(f => `<div class="truncate">• ${f.name}</div>`).join("")
+        : "";
+    }
+
+    async function handleEdcFileSelect(key, event) {
+      const selected = Array.from(event.target.files || []);
+      if (!selected.length) return;
+
+      const listIdMap = {
+        main: "listFilesMain",
+        dismantle: "listFilesDismantle",
+        pending: "listFilesPending",
+        pm: "listFilesPm",
+        sik: "listFilesSik"
+      };
+      document.getElementById(listIdMap[key]).innerHTML = `<div class="text-indigo-600 font-semibold">⏳ Membaca ${selected.length} file ke memori...</div>`;
+
+      try {
+        const rows = await readMultiExcelFiles(selected);
+        edcFiles[key] = selected;
+        edcCachedRows[key] = rows;
+        updateFileBadgesAndList(key);
+
+        if (key === "main") {
+          await extractTidsFromMainFiles();
+        } else {
+          showToast(`${selected.length} file ${key.toUpperCase()} siap (${rows.length.toLocaleString("id-ID")} baris)!`);
+        }
+      } catch (err) {
+        updateFileBadgesAndList(key);
+        showToast("Gagal membaca file " + key.toUpperCase() + ": " + err.message, "❌");
+      }
+    }
+
+    async function extractTidsFromMainFiles() {
+      const area = document.getElementById("tidOutputArea");
+      const countEl = document.getElementById("tidExtractedCount");
+      if (!edcFiles.main.length) {
+        area.value = "";
+        countEl.textContent = "0";
+        extractedTidList = [];
+        return;
+      }
+
+      try {
+        const rows = edcCachedRows.main.length ? edcCachedRows.main : await readMultiExcelFiles(edcFiles.main);
+        const vendorTarget = "PASIFIK CIPTA SOLUSI";
+
+        const filtered = rows.filter(r => {
+          const v = getColumnVal(r, ["Vendor"]);
+          if (!v && !Object.keys(r).some(k => k.trim().toLowerCase() === "vendor")) return true;
+          return v.toUpperCase().includes(vendorTarget);
+        });
+
+        extractedTidList = filtered
+          .map(r => cleanTid(getColumnVal(r, ["TID"])))
+          .filter(t => t !== "");
+
+        countEl.textContent = extractedTidList.length.toLocaleString("id-ID");
+        area.value = extractedTidList.join(", ");
+        showToast(`Berhasil mengekstrak ${extractedTidList.length.toLocaleString("id-ID")} TID Pasifik Cipta Solusi!`);
+      } catch (e) {
+        area.value = "Error membaca file: " + e.message;
+        showToast("Gagal membaca file List NOP.", "❌");
+      }
+    }
+
+    async function copyAllExtractedTids() {
+      const text = document.getElementById("tidOutputArea").value.trim();
+      if (!text || !extractedTidList.length) {
+        showToast("Belum ada daftar TID untuk disalin.", "⚠️");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`Berhasil menyalin ${extractedTidList.length.toLocaleString("id-ID")} TID (dipisah koma)!`, "📋");
+      } catch (e) {
+        showToast("Gagal menyalin ke clipboard.", "❌");
+      }
+    }
+
+    function resetAllEdcInputs() {
+      ["main", "dismantle", "pending", "pm", "sik"].forEach(k => {
+        edcFiles[k] = [];
+        edcCachedRows[k] = [];
+        updateFileBadgesAndList(k);
+      });
+      ["edcFileMain", "edcFileDismantle", "edcFilePending", "edcFilePm", "edcFileSik"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("tidOutputArea").value = "";
+      document.getElementById("tidExtractedCount").textContent = "0";
+      document.getElementById("edcSummaryStats").classList.add("hidden");
+      document.getElementById("edcResultSection").classList.add("hidden");
+      edcFinalRows = [];
+      extractedTidList = [];
+      showToast("Semua file berhasil di-reset.", "🗑️");
+    }
+
+    function createLookupLatest(rows, reasonCols) {
+      const map = new Map();
+      // Sort by Created Date descending
+      const sorted = [...rows].sort((a, b) => {
+        const da = parseDateValue(getColumnVal(a, ["Created Date"]))?.getTime() || 0;
+        const db = parseDateValue(getColumnVal(b, ["Created Date"]))?.getTime() || 0;
+        return db - da;
+      });
+
+      for (const r of sorted) {
+        const tid = cleanTid(getColumnVal(r, ["TID"]));
+        if (!tid || map.has(tid)) continue;
+
+        let detail = "";
+        for (const col of reasonCols) {
+          const val = getColumnVal(r, [col]);
+          if (val) { detail = val; break; }
+        }
+        map.set(tid, {
+          status: getColumnVal(r, ["Status"]),
+          detail: detail,
+          kategori: getColumnVal(r, ["Kategori"]),
+          createdDate: parseDateValue(getColumnVal(r, ["Created Date"])),
+          finishDate: parseDateValue(getColumnVal(r, ["Finish Date"]))
+        });
+      }
+      return map;
+    }
+
+    function kategorikanStatus(jenis, statusKerja, detail) {
+      const j = String(jenis || "").toLowerCase();
+      const s = String(statusKerja || "").toLowerCase();
+      const d = String(detail || "").toLowerCase();
+
+      // Aturan khusus SIK (New SIK & Pameran)
+      if (j.includes("installation") || j.includes("sik")) {
+        return "EDC Sudah Logon";
+      }
+
+      if (j === "dismantle" && s === "done") {
+        return "EDC Sudah di tarik Vendor";
+      }
+
+      if ((j === "dismantle" && s === "onprogress") ||
+          (j === "dismantle" && s === "pending" && (d.includes("menolak penarikan") || d.includes("berbeda dengan alamat") || d.includes("lokasi edc berbeda")))) {
+        return "On Progress Penarikan";
+      }
+
+      if (j === "preventive maintenance" && (s === "done" || d.includes("edc ok trx rp 6") || d.includes("berhasil") || d.includes("done"))) {
+        return "Edc sudah di PM / Nop Berulang";
+      }
+
+      if ((j === "pending" || (j === "dismantle" && s === "pending")) &&
+          ((d.includes("dibawa") && d.includes("owner")) || (d.includes("disimpan") && d.includes("owner")))) {
+        return "EDC tidak ada dilokasi / Disimpan Owner";
+      }
+
+      if ((j === "pending" || (j === "dismantle" && s === "pending")) &&
+          (d.includes("ditarik") && d.includes("bri"))) {
+        return "EDC Dibawa / Ditarik Pihak BRI";
+      }
+
+      if ((j === "pending" || (j === "dismantle" && s === "pending")) &&
+          (d.includes("tutup permanen") || (d.includes("tutup") && !d.includes("renovasi") && !d.includes("sementara")))) {
+        return "Merchant Tutup";
+      }
+
+      if ((j === "pending" || (j === "dismantle" && s === "pending")) &&
+          (d.includes("tutup renovasi") || d.includes("tutup sementara"))) {
+        return "Merchant Tutup Renovasi/sementara";
+      }
+
+      if ((j === "preventive maintenance" && s === "onprogress") ||
+          (j === "pending" && (s === "pending" || d.includes("edc rc 05 logon failed") || d.includes("logon failed") || d === "pending"))) {
+        return "On Progress";
+      }
+
+      if (j !== "") return "Lainnya / Uncategorized";
+      return "";
+    }
+
+    async function processEdcData() {
+      if (!edcFiles.main.length || !edcFiles.dismantle.length || !edcFiles.pending.length || !edcFiles.pm.length) {
+        showToast("Mohon unggah file List NOP, Dismantle, Pending, dan PM terlebih dahulu! (SIK opsional)", "⚠️");
+        return;
+      }
+
+      const btn = document.getElementById("btnProcessEdc");
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span>⏳</span> Memproses data...`;
+
+      try {
+        const rowsMain = edcCachedRows.main;
+        const rowsDismantle = edcCachedRows.dismantle;
+        const rowsPending = edcCachedRows.pending;
+        const rowsPm = edcCachedRows.pm;
+        const rowsSik = edcCachedRows.sik;
+
+        // Filter vendor target
+        const vendorTarget = "PASIFIK CIPTA SOLUSI";
+        const mainFiltered = rowsMain.filter(r => {
+          const v = getColumnVal(r, ["Vendor"]);
+          if (!v && !Object.keys(r).some(k => k.trim().toLowerCase() === "vendor")) return true;
+          return v.toUpperCase().includes(vendorTarget);
+        });
+
+        // Build latest lookup maps (Dismantle -> Pending -> PM -> SIK)
+        const dismantleMap = createLookupLatest(rowsDismantle, ["Reason", "Keterangan"]);
+        const pendingMap = createLookupLatest(rowsPending, ["Keterangan Pending", "Reason", "Keterangan"]);
+        const pmMap = createLookupLatest(rowsPm, ["Keterangan"]);
+        const sikMap = createLookupLatest(rowsSik, ["Keterangan", "Keterangan Tambahan"]);
+
+        // Build Pending month history per TID (preserve ALL history for IMAGO!)
+        const pendingMonthsByTid = new Map();
+        for (const r of rowsPending) {
+          const tid = cleanTid(getColumnVal(r, ["TID"]));
+          if (!tid) continue;
+          const dt = parseDateValue(getColumnVal(r, ["Created Date"])) || parseDateValue(getColumnVal(r, ["Pending Date"]));
+          const ym = toYearMonth(dt);
+          if (ym) {
+            if (!pendingMonthsByTid.has(tid)) pendingMonthsByTid.set(tid, new Set());
+            pendingMonthsByTid.get(tid).add(ym);
+          }
+        }
+
+        // Determine current/latest month in PM data (for "Done PM di bulan berjalan")
+        let latestPmYM = "";
+        const pmDoneMonthsByTid = new Map();
+        for (const r of rowsPm) {
+          const tid = cleanTid(getColumnVal(r, ["TID"]));
+          const dt = parseDateValue(getColumnVal(r, ["Created Date"])) || parseDateValue(getColumnVal(r, ["Finish Date"]));
+          const ym = toYearMonth(dt);
+          if (ym && ym > latestPmYM) latestPmYM = ym;
+
+          const st = getColumnVal(r, ["Status"]).toLowerCase();
+          if (tid && ym && st === "done") {
+            if (!pmDoneMonthsByTid.has(tid)) pmDoneMonthsByTid.set(tid, new Set());
+            pmDoneMonthsByTid.get(tid).add(ym);
+          }
+        }
+
+        let countImagoYes = 0, countImagoNo = 0, countSikLogon = 0, countPmDone = 0, countDismantleDone = 0;
+
+        edcFinalRows = mainFiltered.map(row => {
+          const copyRow = { ...row };
+          const tid = cleanTid(getColumnVal(row, ["TID"]));
+          if (Object.keys(copyRow).some(k => k.trim().toLowerCase() === "tid")) {
+            const tidKey = Object.keys(copyRow).find(k => k.trim().toLowerCase() === "tid");
+            copyRow[tidKey] = tid;
+          }
+
+          let jenis = "", status = "", detail = "";
+
+          // Prioritas: Dismantle -> Pending -> PM -> SIK
+          if (dismantleMap.has(tid)) {
+            const d = dismantleMap.get(tid);
+            jenis = "Dismantle";
+            status = d.status || "";
+            detail = d.detail || "";
+          } else if (pendingMap.has(tid)) {
+            const d = pendingMap.get(tid);
+            jenis = "Pending";
+            status = d.status || "";
+            detail = d.detail || "";
+          } else if (pmMap.has(tid)) {
+            const d = pmMap.get(tid);
+            jenis = "Preventive Maintenance";
+            status = d.status || "";
+            detail = d.detail || "";
+          } else if (sikMap.has(tid)) {
+            const d = sikMap.get(tid);
+            jenis = d.kategori || "Installation - New SIK";
+            status = d.status || "Done";
+            detail = d.detail || "";
+          }
+
+          const statusKet = kategorikanStatus(jenis, status, detail);
+
+          // Logika Running NOP
+          const ymSet = pendingMonthsByTid.get(tid) || new Set();
+          const has2Consec = hasConsecutivePending(ymSet, 2);
+          const has3Consec = hasConsecutivePending(ymSet, 3);
+          const donePmThisMonth = latestPmYM && pmDoneMonthsByTid.has(tid) && pmDoneMonthsByTid.get(tid).has(latestPmYM);
+
+          let imagoStatus = "Dapat Dijalankan";
+          if (!jenis || jenis.trim() === "" || jenis === "Dismantle") {
+            imagoStatus = "Tidak Dapat Dijalankan";
+          } else if (has3Consec) {
+            imagoStatus = "Tidak Dapat Dijalankan";
+          } else if (has2Consec) {
+            if (donePmThisMonth) {
+              imagoStatus = "Dapat Dijalankan";
+            } else {
+              imagoStatus = "Tidak Dapat Dijalankan";
+            }
+          } else {
+            imagoStatus = "Dapat Dijalankan";
+          }
+
+          if (imagoStatus === "Dapat Dijalankan") countImagoYes++;
+          else countImagoNo++;
+          if (statusKet === "EDC Sudah Logon") countSikLogon++;
+          if (statusKet === "Edc sudah di PM / Nop Berulang") countPmDone++;
+          if (statusKet === "EDC Sudah di tarik Vendor") countDismantleDone++;
+
+          copyRow["Jenis Kunjungan"] = jenis;
+          copyRow["Status Pengerjaan"] = status;
+          copyRow["Detail Keterangan"] = detail;
+          copyRow["Status Keterangan"] = statusKet;
+          copyRow["Running NOP"] = imagoStatus;
+
+          return copyRow;
+        });
+
+        // Update summary metrics
+        document.getElementById("statEdcTotal").textContent = edcFinalRows.length.toLocaleString("id-ID");
+        document.getElementById("statImagoYes").textContent = countImagoYes.toLocaleString("id-ID");
+        document.getElementById("statImagoNo").textContent = countImagoNo.toLocaleString("id-ID");
+        document.getElementById("statSikLogon").textContent = countSikLogon.toLocaleString("id-ID");
+        document.getElementById("statPmDone").textContent = countPmDone.toLocaleString("id-ID");
+        document.getElementById("statDismantleDone").textContent = countDismantleDone.toLocaleString("id-ID");
+
+        document.getElementById("edcSummaryStats").classList.remove("hidden");
+        document.getElementById("edcResultSection").classList.remove("hidden");
+
+        renderEdcPreviewTable();
+        showToast(`Proses selesai! ${edcFinalRows.length.toLocaleString("id-ID")} data berhasil dianalisis.`);
+      } catch (err) {
+        showToast("Terjadi kesalahan: " + err.message, "❌");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function renderEdcPreviewTable() {
+      const tbody = document.getElementById("edcPreviewBody");
+      const slice = edcFinalRows.slice(0, 25);
+
+      if (!slice.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data vendor PASIFIK CIPTA SOLUSI ditemukan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = slice.map(r => {
+        const imago = r["Running NOP"];
+        const imagoBadge = imago === "Dapat Dijalankan"
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px]">Dapat Dijalankan</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200 font-bold text-[10px]">Tidak Dapat Dijalankan</span>`;
+
+        const statusKet = r["Status Keterangan"] || "-";
+        const ketClass = statusKet === "EDC Sudah Logon"
+          ? "bg-sky-50 text-sky-800 border-sky-200"
+          : "bg-slate-100 text-slate-700 border-slate-200";
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 mono font-bold text-indigo-700">${cleanTid(getColumnVal(r, ["TID"]))}</td>
+            <td class="py-2 px-3 font-semibold text-slate-800 max-w-[180px] truncate">${getColumnVal(r, ["Nama Merchant", "Merchant"]) || "-"}</td>
+            <td class="py-2 px-3 text-slate-600 max-w-[150px] truncate">${getColumnVal(r, ["Vendor"]) || "-"}</td>
+            <td class="py-2 px-3 font-medium text-slate-700">${r["Jenis Kunjungan"] || "-"}</td>
+            <td class="py-2 px-3 font-medium text-slate-700">${r["Status Pengerjaan"] || "-"}</td>
+            <td class="py-2 px-3 text-slate-600 max-w-[200px] truncate" title="${r["Detail Keterangan"] || ""}">${r["Detail Keterangan"] || "-"}</td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded border text-[10px] font-bold ${ketClass}">${statusKet}</span></td>
+            <td class="py-2 px-3">${imagoBadge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function downloadEdcExcel() {
+      if (!edcFinalRows.length) return;
+      try {
+        showToast("Menyiapkan file Excel berformat rapi...", "⏳");
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet("Hasil_EDC");
+
+        const headers = Object.keys(edcFinalRows[0]);
+        ws.columns = headers.map(h => {
+          let maxLen = h.length;
+          const sampleLen = Math.min(edcFinalRows.length, 200);
+          for (let i = 0; i < sampleLen; i++) {
+            const val = edcFinalRows[i][h];
+            const len = val !== null && val !== undefined ? String(val).length : 0;
+            if (len > maxLen) maxLen = len;
+          }
+          return {
+            header: h,
+            key: h,
+            width: Math.min(Math.max(maxLen + 4, 12), 45)
+          };
+        });
+
+        // Tambah semua baris data
+        ws.addRows(edcFinalRows);
+
+        const thinBorder = {
+          top: { style: "thin", color: { argb: "FF000000" } },
+          left: { style: "thin", color: { argb: "FF000000" } },
+          bottom: { style: "thin", color: { argb: "FF000000" } },
+          right: { style: "thin", color: { argb: "FF000000" } }
+        };
+
+        // Styling header (biru + teks putih tebal + all border + rata tengah)
+        const headerRow = ws.getRow(1);
+        headerRow.height = 24;
+        headerRow.eachCell({ includeEmpty: true }, (cell) => {
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FF0A3B73" } // Biru Navy (sesuai file laporan_tiket)
+          };
+          cell.font = {
+            bold: true,
+            color: { argb: "FFFFFFFF" },
+            size: 11,
+            name: "Calibri"
+          };
+          cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        // Styling seluruh baris data (all border + rapi)
+        const totalRows = edcFinalRows.length + 1;
+        for (let r = 2; r <= totalRows; r++) {
+          const row = ws.getRow(r);
+          row.eachCell({ includeEmpty: true }, (cell) => {
+            cell.font = { size: 10, name: "Calibri" };
+            cell.alignment = { vertical: "middle", wrapText: false };
+            cell.border = thinBorder;
+          });
+        }
+
+        // Freeze baris judul & aktifkan AutoFilter
+        ws.views = [{ state: "frozen", ySplit: 1 }];
+        ws.autoFilter = {
+          from: { row: 1, column: 1 },
+          to: { row: 1, column: headers.length }
+        };
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Hasil_EDC_Final_BETA.xlsx";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("File Excel (.xlsx) rapi dengan header biru navy & border berhasil diunduh!", "📊");
+      } catch (err) {
+        showToast("Gagal membuat file Excel: " + err.message, "❌");
+      }
+    }
+
+    function downloadEdcCsv() {
+      if (!edcFinalRows.length) return;
+      const ws = XLSX.utils.json_to_sheet(edcFinalRows);
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Hasil_EDC_Final_BETA.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV (.csv) berhasil diunduh!", "📄");
+    }
   </script>
 </body>
 </html>
