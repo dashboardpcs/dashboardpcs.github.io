@@ -81,19 +81,19 @@
   <div class="max-w-[1440px] w-full mx-auto px-5 pt-4">
     <div class="bg-white p-1.5 rounded-2xl border border-slate-200 grid grid-cols-2 lg:grid-cols-5 gap-1.5 shadow-sm">
       <button id="navTabSla" onclick="switchMainTab('sla')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-sm">
-        <span>⏱️</span> 1. Monitoring & Reminder SLA (<span id="navBadgeSla" class="mono">0</span>)
+        <span>⏱️</span> 1. Reminder SLA (<span id="navBadgeSla" class="mono">0</span>)
       </button>
       <button id="navTabBatch" onclick="switchMainTab('batch')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>📊</span> 2. Batch Excel & DB MERi
+        <span>📊</span> 2. Batch Data
       </button>
       <button id="navTabReport" onclick="switchMainTab('report')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>✅</span> 3. Report Done WA (<span id="navBadgeReport" class="mono">0</span>)
+        <span>✅</span> 3. Report WA (<span id="navBadgeReport" class="mono">0</span>)
       </button>
       <button id="navTabManual" onclick="switchMainTab('manual')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>💬</span> 4. Input Manual WA
+        <span>💬</span> 4. Laporan Manual WA
       </button>
       <button id="navTabEdc" onclick="switchMainTab('edc')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-100">
-        <span>💳</span> 5. Pengecekan EDC
+        <span>💳</span> 5. Processing NOP
       </button>
     </div>
   </div>
@@ -500,7 +500,7 @@
     <section id="viewEdc" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">💳 Tools Otomatisasi Pengecekan EDC Pasifik</h2>
+          <h2 class="text-base font-extrabold text-slate-900">💳 Otomatisasi Data NOP</h2>
           <p class="text-[11px] text-slate-500 font-medium">Multi-File Upload • Prioritas: Dismantle → Pending → PM → SIK • Logika Running NOP</p>
         </div>
         <button onclick="resetAllEdcInputs()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
